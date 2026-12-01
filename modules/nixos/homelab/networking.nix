@@ -109,7 +109,9 @@
     description = "Activate LVM volume groups";
     wantedBy = [ "local-fs.target" ];
     before = [ "local-fs.target" ];
-    after = [ "dev-sda.device" ];
+    after = [
+      "dev-disk-by\\x2did-lvm\\x2dpv\\x2duuid\\x2dGalggk\\x2di7np\\x2dTR6t\\x2dhrdK\\x2dcD0J\\x2dlbK9\\x2drWxbSw.device"
+    ];
     unitConfig.DefaultDependencies = false;
     path = [ unstablePkgs.lvm2.bin ];
     serviceConfig = {

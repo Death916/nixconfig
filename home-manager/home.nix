@@ -129,6 +129,7 @@
     unstablePkgs.cura-appimage
     unstablePkgs.bitwarden-desktop
     unstablePkgs.halloy
+    unstablePkgs.unsloth-desktop
   ];
 
   programs.ghostty = {
