@@ -201,7 +201,7 @@ in
         { _args = [ "SUPER+SHIFT+M" (ml ''hl.dsp.workspace.toggle_special("minimized")'') ]; }
         { _args = [ "SUPER+S" (ml ''hl.dsp.workspace.toggle_special("minimized")'') ]; }
 
-        { _args = [ "SUPER+Return" (ml ''hl.dsp.exec_cmd("waveterm")'') ]; }
+        { _args = [ "SUPER+Return" (ml ''hl.dsp.exec_cmd("ghostwave-launcher")'') ]; }
         { _args = [ "SUPER+T" (ml ''hl.dsp.exec_cmd("ghostty")'') ]; }
         { _args = [ "SUPER+D" (ml ''hl.dsp.exec_cmd("rofi -show drun")'') ]; }
         { _args = [ "SUPER+A" (ml ''hl.dsp.exec_cmd("rofi -show window")'') ]; }
@@ -414,8 +414,6 @@ in
     kdePackages.dolphin
     catppuccin-gtk
     materia-theme
-    rose-pine-gtk-theme
-    nightfox-gtk-theme
     materia-kde-theme
 
     wl-clipboard

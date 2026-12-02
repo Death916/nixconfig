@@ -66,7 +66,6 @@
     ethtool
     pciutils
     usbutils
-    waveterm
     tmux
     nextcloud-client
     unstablePkgs.obsidian
@@ -87,13 +86,15 @@
     brightnessctl
     nautilus
     strawberry
-    gcr # gnome keyring prompter
+    gcr_4 # gnome keyring prompter
     # libsForQt5.kdeconnect-kde
     kdePackages.kdeconnect-kde
     restic-browser
     fedistar
     thunderbird
     pavucontrol
+    cavasik # cava audio visualizer GUI (cavalier successor)
+    (writeShellScriptBin "cavalier" "exec ${cavasik}/bin/cavasik \"$@\"")
     meli
     w3m-full
     newsboat
@@ -390,7 +391,6 @@
     };
   };
   programs.cava.enable = true;
-  programs.cavalier.enable = true;
   programs.lazygit.enable = true;
   # programs.obsidian.enable = true;
   programs.element-desktop.enable = true;
@@ -420,5 +420,4 @@
   };
 
   programs.eza.enable = true;
-  programs.waveterm.enable = true;
 }

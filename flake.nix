@@ -61,7 +61,6 @@
       overlays = {
         rust = rust-overlay.overlays.default;
         # halloy = import ./overlays/halloy-overlay.nix;
-        waveterm = import ./overlays/waveterm-overlay.nix;
         karakeep = import ./overlays/karakeep-overlay.nix;
         realvnc = import ./overlays/realvnc-overlay.nix;
       };
@@ -78,7 +77,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 # overlays.halloy
                 overlays.realvnc
@@ -123,7 +121,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 # overlays.halloy
                 overlays.realvnc
@@ -162,7 +159,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 overlays.realvnc
               ];
@@ -228,7 +224,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   overlays.karakeep
@@ -270,7 +265,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   # overlays.karakeep # server-side only
@@ -311,7 +305,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   overlays.karakeep
