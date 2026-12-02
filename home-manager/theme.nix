@@ -47,6 +47,7 @@
     zellij.enable = true;
     zellij.colors.enable = true;
     btop.enable = true;
+    wayprompt.enable = false; # stylix target sets removed programs.wayprompt; unused here
     halloy.enable = true;
     qt.enable = true;
     firefox.enable = true;
