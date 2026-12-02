@@ -71,7 +71,6 @@
     unstablePkgs.obsidian
     manix
     wl-clipboard
-    unstablePkgs.gemini-cli
     zellij
     microsoft-edge
     fastfetch
@@ -79,8 +78,6 @@
     asciiquarium # fishies in my term
     vlc
     syncterm
-    tradingview
-    mdcat
     bash-completion
     pamixer
     brightnessctl
@@ -95,13 +92,10 @@
     pavucontrol
     cavasik # cava audio visualizer GUI (cavalier successor)
     (writeShellScriptBin "cavalier" "exec ${cavasik}/bin/cavasik \"$@\"")
-    meli
     w3m-full
     newsboat
     hypnotix
     pokemon-colorscripts
-    awscli2
-    unstablePkgs.qwen-code
     # nixpkgs installs the desktop file with "Exec=tauonmb" but renames the
     # binary to tauon; alias it so menu/rofi launches work. Drop when fixed upstream.
     (unstablePkgs.tauon.overrideAttrs (old: {
@@ -114,21 +108,17 @@
     senpai
     duf
     # unstablePkgs.firefoxpwa
-    unstablePkgs.weathr
     rclone
     smartgit
     unstablePkgs.devenv
     unstablePkgs.antigravity-cli
     unstablePkgs.distrobox
-    rpi-imager
     libxcb-cursor
     lmstudio
     resources
     lolcat
     unstablePkgs.opencode
-    unstablePkgs.cosmic-monitor
     unstablePkgs.cura-appimage
-    unstablePkgs.bitwarden-desktop
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
   ];

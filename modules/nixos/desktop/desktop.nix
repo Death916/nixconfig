@@ -56,9 +56,7 @@
     git
     vim
     wget
-    unstablePkgs.cosmic-session
     unstablePkgs.orca-slicer
-    cosmic-ext-applet-minimon
     inputs.flox.packages.${pkgs.stdenv.hostPlatform.system}.flox
     wl-clipboard
     clementine

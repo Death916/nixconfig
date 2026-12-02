@@ -20,10 +20,10 @@
   # Enable the GNOME Desktop Environment.
   # services.displayManager.gdm.enable = true;
   # services.desktopManager.gnome.enable = true;
-  #cosmic instead
-  services.desktopManager.cosmic.enable = true;
+  # cosmic removed; Hyprland is the only session
+  # services.desktopManager.cosmic.enable = true;
   # services.displayManager.cosmic-greeter.enable = true;
-  services.desktopManager.cosmic.xwayland.enable = true;
+  # services.desktopManager.cosmic.xwayland.enable = true;
   services.system76-scheduler.enable = true;
 
   # This is to fix clementine gui not showing up on wayland
@@ -47,7 +47,6 @@
     git
     vim
     wget
-    unstablePkgs.cosmic-session
     inputs.flox.packages.${pkgs.stdenv.hostPlatform.system}.flox
     wl-clipboard
     clementine
