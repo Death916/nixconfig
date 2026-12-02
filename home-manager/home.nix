@@ -254,6 +254,7 @@
   programs.firefox = {
     enable = true;
     package = pkgs.firefox;
+    configPath = ".mozilla/firefox";
     # nativeMessagingHosts = [ unstablePkgs.firefoxpwa ];
   };
 
@@ -383,6 +384,7 @@
   programs.btop.enable = true;
   programs.yazi = {
     enable = true;
+    shellWrapperName = "yy";
     settings = {
       show-hidden = true;
     };

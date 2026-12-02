@@ -271,7 +271,7 @@ in
 
   programs.rofi = {
     enable = true;
-    extraConfig = {
+    settings = {
       modi = "drun,run,ssh,window";
       show-icons = true;
     };

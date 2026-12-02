@@ -16,7 +16,7 @@
 
   stylix.fonts = {
     monospace = {
-      package = pkgs.ioskeley-mono.normal-NF;
+      package = pkgs.ioskeley-mono.nf;
       name = "IoskeleyMono Nerd Font Mono";
       # package = pkgs.nerd-fonts.jetbrains-mono;
       # name = "JetBrainsMono Nerd Font";
