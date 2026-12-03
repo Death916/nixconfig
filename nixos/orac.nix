@@ -8,6 +8,7 @@
     # ../modules/nixos/common/nebula.nix
     ../modules/nixos/orac/wireguard.nix
     ../modules/soju.nix
+    ../modules/matrirc.nix
     ../modules/containers/docker/pangolin.nix
     ../modules/forgejo.nix
     # ../modules/adguard.nix
@@ -169,6 +170,10 @@ services.hermes-agent = {
   };
 
   services.deathsite.enable = true;
+
+  # matrirc: Matrix account bridged into IRC, behind soju (see modules/matrirc.nix).
+  # Needs an interactive `matrirc login` before it syncs anything.
+  services.matrirc.enable = true;
 
   environment.variables = {
     TERM = "xterm-256color";

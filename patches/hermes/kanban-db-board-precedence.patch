@@ -1,6 +1,6 @@
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -414,6 +414,21 @@
+@@ -415,6 +415,21 @@
      return kanban_home() / "kanban" / "boards"
  
  
@@ -22,7 +22,7 @@
  def current_board_path() -> Path:
      """``<root>/kanban/current`` — one-line slug written by ``boards switch``; absent = ``default``."""
      return kanban_home() / "kanban" / "current"
-@@ -1360,6 +1375,45 @@
+@@ -1361,6 +1376,45 @@
      return [p for p in ids if p not in present]
  
  
@@ -68,7 +68,7 @@
  def _inherit_notify_subs(
      conn: sqlite3.Connection, child_id: str, parents: Iterable[str], *,
      created_at: Optional[int] = None,
-@@ -2865,11 +2919,17 @@
+@@ -2866,11 +2920,17 @@
  ) -> None:
      """Advisory post-commit scan of summary+result for unresolvable ``t_<hex>``
      references; emits ``suspected_hallucinated_references`` in its own txn so
@@ -88,3 +88,226 @@
      if phantom_refs:
          with write_txn(conn):
              _append_event(
+--- a/hermes_cli/kanban_db_workspace.py
++++ b/hermes_cli/kanban_db_workspace.py
+@@ -8,6 +8,7 @@
+ from __future__ import annotations
+ 
+ import os
++import re
+ import shutil
+ import sqlite3
+ import subprocess
+@@ -633,14 +634,51 @@
+         return Path(out).expanduser()
+ 
+ 
++def _git_ref_exists(repo_root: Path, ref: str) -> bool:
++    try:
++        result = _git(repo_root, "show-ref", "--verify", "--quiet", ref, timeout=30)
++    except Exception:
++        return False
++    return result.returncode == 0
++
++
+ def _git_branch_exists(repo_root: Path, branch_name: str) -> bool:
++    return _git_ref_exists(repo_root, f"refs/heads/{branch_name}")
++
++
++def _git_is_ancestor(repo_root: Path, ancestor: str, descendant: str) -> bool:
+     try:
+-        result = _git(repo_root, "show-ref", "--verify", f"refs/heads/{branch_name}", timeout=30)
++        result = _git(repo_root, "merge-base", "--is-ancestor", ancestor, descendant, timeout=30)
+     except Exception:
+         return False
+     return result.returncode == 0
+ 
+ 
++_BRANCH_LINE_RE = re.compile(
++    r"^[ \t]*(?:[-*][ \t]*)?`?BRANCH`?:[ \t]*([A-Za-z0-9][A-Za-z0-9._/-]*)",
++    re.MULTILINE | re.IGNORECASE,
++)
++
++
++def _branch_from_body(body: Optional[str]) -> Optional[str]:
++    """Branch named by a ``BRANCH: <name>`` line in the card body, if any.
++
++    Stage cards are created by another worker through the ``kanban_create``
++    tool, which exposes no branch parameter: the job branch is written down
++    only in the body, and a worker following it is a convention, not a
++    guarantee (a review card that ignored it audited a 34-file-stale tree).
++    """
++    if not body:
++        return None
++    match = _BRANCH_LINE_RE.search(body)
++    if match is None:
++        return None
++    name = match.group(1).strip().rstrip(".,;:)]}`'\"")
++    if not name or name.upper() == "HEAD" or name.startswith("-"):
++        return None
++    return name
++
++
+ def _git_abs_path(path: Path, flag: str) -> Optional[Path]:
+     out = _kb._git_out(path, "rev-parse", "--path-format=absolute", flag)
+     return Path(out).expanduser().resolve(strict=False) if out else None
+@@ -686,29 +724,100 @@
+         current = current.parent
+ 
+ 
+-def _ensure_git_worktree(repo_root: Path, target: Path, branch_name: str) -> None:
+-    """Materialize ``target`` as a linked git worktree under ``repo_root``."""
++def _refresh_origin_ref(repo_root: Path, name: str) -> None:
++    """Best-effort ``git fetch origin <name>`` so a remote-tracking ref we are
++    about to branch from is the real tip. Offline, no remote, or an unknown
++    ref is not an error: the caller falls back to whatever refs exist."""
++    try:
++        _git(repo_root, "fetch", "--quiet", "--no-tags", "origin", name, timeout=45)
++    except Exception:
++        pass
++
++
++def _preferred_base(repo_root: Path, branch_name: str, base_branch: Optional[str]) -> Optional[str]:
++    """Ref to mint a fresh branch from, or ``None`` to fall back to ``HEAD``.
++
++    Order: the body-named job branch (```origin/<job>```, then a local
++    ``<job>``), then the card's own ``origin/<branch_name>`` when it already
++    exists there. Local ``<job>`` comes before ``origin/<branch_name>`` because
++    a card named after another task's branch still wants the job tip.
++    """
++    for name in [n for n in (base_branch, branch_name) if n]:
++        origin_ref = f"refs/remotes/origin/{name}"
++        if _git_ref_exists(repo_root, origin_ref):
++            return origin_ref
++        local_ref = f"refs/heads/{name}"
++        if _git_ref_exists(repo_root, local_ref):
++            return local_ref
++    return None
++
++
++def _ensure_git_worktree(
++    repo_root: Path,
++    target: Path,
++    branch_name: str,
++    base_branch: Optional[str] = None,
++) -> None:
++    """Materialize ``target`` as a linked git worktree under ``repo_root``.
++
++    A branch the repo does not have locally is created from
++    ``origin/<branch_name>`` (or from the card's ``BRANCH:`` job branch) rather
++    than from local ``HEAD``. Minting off ``HEAD`` anchored stage-card
++    worktrees at local ``master``, which can be dozens of commits behind the
++    job branch: a code review then ran its whole verdict on a stale tree and
++    approved it, with nothing in the run to show the tree was old (kanban
++    defect behind this code path). A local ref that is strictly behind origin
++    is fast-forwarded for the same reason; a *diverged* local ref is left
++    untouched so unpushed commits are never discarded.
++    """
+     target = target.expanduser()
+     repo_common = _git_common_dir(repo_root)
+     if target.exists() and repo_common is not None and _path_key(_git_common_dir(target)) == _path_key(repo_common):
+         return
+     target.parent.mkdir(parents=True, exist_ok=True)
++    origin_ref = f"refs/remotes/origin/{branch_name}"
+     if _git_branch_exists(repo_root, branch_name):
++        local_ref = f"refs/heads/{branch_name}"
++        if _git_ref_exists(repo_root, origin_ref) and _git_is_ancestor(repo_root, local_ref, origin_ref):
++            # Behind origin with no commits of its own: advance the ref so the
++            # worktree is not minted on a stale tip. A checked-out branch
++            # cannot be moved (`branch -f` fails) — `worktree add` then reports
++            # the checkout collision itself.
++            _git(repo_root, "branch", "-f", branch_name, origin_ref, timeout=30)
+         args = ["worktree", "add", str(target), branch_name]
+     else:
+-        args = ["worktree", "add", "-b", branch_name, str(target), "HEAD"]
++        if base_branch:
++            _refresh_origin_ref(repo_root, base_branch)
++        base = _preferred_base(repo_root, branch_name, base_branch) or "HEAD"
++        args = ["worktree", "add", "-b", branch_name, str(target), base]
+     result = _git(repo_root, *args, timeout=60)
+     if result.returncode != 0:
+         stderr = (result.stderr or result.stdout or "").strip()
+         raise RuntimeError(
+             f"git worktree add failed for {target} on branch {branch_name}: {stderr}"
+         )
++    if base_branch and _git_branch_exists(repo_root, branch_name):
++        # Record the base actually used, so a stale-tree run is reconstructible
++        # from the repo alone (`git log -1` on the worktree is only a tip).
++        head = _kb._git_out(target, "rev-parse", "HEAD") or ""
++        try:
++            _kb._log.warning(
++                "kanban: worktree %s on %s minted from %s (%s)",
++                target, branch_name, base_branch, head[:7],
++            )
++        except Exception:
++            pass
+ 
+ 
+-def _anchored_worktree(repo_root: Path, task_id: str, branch_name: str) -> tuple[Path, str]:
++def _anchored_worktree(
++    repo_root: Path,
++    task_id: str,
++    branch_name: str,
++    base_branch: Optional[str] = None,
++) -> tuple[Path, str]:
+     """Materialize the canonical ``<repo>/.worktrees/<task-id>`` worktree."""
+     target = repo_root / ".worktrees" / task_id
+-    _ensure_git_worktree(repo_root, target, branch_name)
++    _ensure_git_worktree(repo_root, target, branch_name, base_branch)
+     return target, branch_name
+ 
+ 
+@@ -717,7 +826,16 @@
+     ``task.workspace_path`` the anchor is the board's ``default_workdir`` so
+     every worktree lands under a board-owned repo (``<repo>/.worktrees/<id>``)
+     instead of the dispatcher's incidental CWD (whatever dir the gateway was
+-    launched from); with no anchor configured we fail loudly rather than guess."""
++    launched from); with no anchor configured we fail loudly rather than guess.
++
++    When the card carries no ``branch_name`` (every stage card created through
++    the ``kanban_create`` tool), the branch it names in its body — the relay's
++    ``BRANCH: <job branch>`` line — becomes the *base* of the card's own
++    ``wt/<task id>`` branch. The unique per-card branch keeps two concurrent
++    cards off one checkout; taking the base from the body keeps the card off
++    local ``master``.
++    """
++    base_branch = _branch_from_body(getattr(task, "body", None))
+     branch_name = (task.branch_name or "").strip() or f"wt/{task.id}"
+     if not task.workspace_path:
+         board_slug = board if board else _kb.get_current_board()
+@@ -741,7 +859,7 @@
+                 f"task {task.id} has workspace_kind=worktree but board "
+                 f"{board_slug!r} default_workdir {board_default!r} is not inside a git repo"
+             )
+-        return _anchored_worktree(repo_root, task.id, branch_name)
++        return _anchored_worktree(repo_root, task.id, branch_name, base_branch)
+ 
+     requested = Path(task.workspace_path).expanduser()
+     if not requested.is_absolute():
+@@ -764,7 +882,7 @@
+         if fallback_root is not None:
+             fallback = fallback_root / ".worktrees" / task.id
+             if _path_key(fallback.resolve(strict=False)) != _path_key(requested_resolved):
+-                _ensure_git_worktree(fallback_root, fallback, branch_name)
++                _ensure_git_worktree(fallback_root, fallback, branch_name, base_branch)
+                 return fallback.resolve(strict=False), branch_name
+         # No repo to anchor a fallback on (or the occupied path IS this task's
+         # own canonical worktree): keep the legacy reuse rather than fail dispatch.
+@@ -772,7 +890,7 @@
+ 
+     repo_root = _git_toplevel(requested)
+     if repo_root is not None and _path_key(requested_resolved) == _path_key(repo_root):
+-        return _anchored_worktree(repo_root, task.id, branch_name)
++        return _anchored_worktree(repo_root, task.id, branch_name, base_branch)
+ 
+     repo_root = _repo_root_for_worktree_target(requested.parent)
+     if repo_root is None:
+@@ -780,7 +898,7 @@
+             f"task {task.id} worktree path {task.workspace_path!r} is not inside a git repo "
+             "and does not point at a git repo root"
+         )
+-    _ensure_git_worktree(repo_root, requested, branch_name)
++    _ensure_git_worktree(repo_root, requested, branch_name, base_branch)
+     return requested, branch_name
+ 
+ 

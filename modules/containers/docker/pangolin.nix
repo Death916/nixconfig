@@ -25,6 +25,7 @@ in
   # Containers
   virtualisation.oci-containers.containers."gerbil" = {
     image = "fosrl/gerbil:latest";
+    pull = "always";
     volumes = [
       "/var/lib/pangolin/config:/var/config:rw"
     ];
@@ -72,6 +73,7 @@ in
   };
   virtualisation.oci-containers.containers."pangolin" = {
     image = "fosrl/pangolin:latest";
+    pull = "always";
     volumes = [
       "/var/lib/pangolin/config:/app/config:rw"
     ];
@@ -107,6 +109,7 @@ in
   };
   virtualisation.oci-containers.containers."traefik" = {
     image = "traefik:v3.4.0";
+    pull = "always";
     environmentFiles = [
       "/var/lib/pangolin/config/traefik/bouncer.env"
     ];
@@ -151,6 +154,7 @@ in
 
   virtualisation.oci-containers.containers."traefik-agent" = {
     image = "hhftechnology/traefik-log-dashboard-agent:latest";
+    pull = "always";
     volumes = [
       "/var/lib/pangolin/config/logs-agent:/data:rw"
       "/var/lib/pangolin/config/logs:/logs:ro"
@@ -200,6 +204,7 @@ in
   };
   virtualisation.oci-containers.containers."traefik-dashboard" = {
     image = "hhftechnology/traefik-log-dashboard:latest";
+    pull = "always";
     ports = [
       "3055:3055"
     ];
