@@ -124,6 +124,8 @@ services.hermes-agent = {
   systemd.tmpfiles.rules = [
     "d /var/build 0775 death916 users -"
     "d /var/build/jfsCache 0775 death916 users -"
+    # Nix build scratch (build-dir) lives on the build volume, not /tmp on root.
+    "d /var/build/nix 0755 root root -"
   ];
 
   systemd.services.var-build-perms = {
@@ -190,6 +192,10 @@ services.hermes-agent = {
     options = "--delete-older-than 14d";
   };
   nix.settings.auto-optimise-store = true;
+  # Build scratch (sandbox /build) on the build volume; default is /tmp, i.e. root.
+  nix.settings.build-dir = "/var/build/nix";
+  # That volume is a separate fs mounted with nofail: make the daemon wait for it.
+  systemd.services.nix-daemon.unitConfig.RequiresMountsFor = "/var/build";
 
   boot.kernelPackages = (import inputs.nixpkgs-kernel-6-18-38 {
     inherit (pkgs) system;
