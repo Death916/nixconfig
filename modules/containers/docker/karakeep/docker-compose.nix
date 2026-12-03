@@ -55,7 +55,7 @@
       "NEXTAUTH_URL" = "http://localhost";
     };
     environmentFiles = [
-      /etc/nixos/secrets/karakeep.env
+      "/etc/nixos/secrets/karakeep.env"
     ];
     volumes = [
       "karakeep_meilisearch:/meili_data:rw"
@@ -102,7 +102,7 @@
       "OPENAI_BASE_URL" = "https://generativelanguage.googleapis.com/v1beta/openai/";
     };
     environmentFiles = [
-      /etc/nixos/secrets/karakeep.env
+      "/etc/nixos/secrets/karakeep.env"
     ];
     volumes = [
       "/mnt/myjfs/volumes/hoarder/:/data:rw"
