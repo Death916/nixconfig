@@ -63,6 +63,7 @@
         # halloy = import ./overlays/halloy-overlay.nix;
         karakeep = import ./overlays/karakeep-overlay.nix;
         realvnc = import ./overlays/realvnc-overlay.nix;
+        unsloth = import ./overlays/unsloth-overlay.nix;
       };
 
     in
@@ -91,6 +92,7 @@
                 overlays = [
                   overlays.rust
                   # overlays.halloy
+                  overlays.unsloth
                 ];
               };
             };
@@ -135,6 +137,7 @@
                 overlays = [
                   overlays.rust
                   # overlays.halloy
+                  overlays.unsloth
                 ];
               };
             };
@@ -169,7 +172,7 @@
               unstablePkgs = import nixpkgs-unstable {
                 inherit system;
                 config.allowUnfree = true;
-                overlays = [ ];
+                overlays = [ overlays.unsloth ];
               };
             };
             modules = [
