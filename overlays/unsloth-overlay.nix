@@ -21,7 +21,7 @@ let
 
   unwrapped = prev.unsloth-desktop.passthru.unsloth-desktop-unwrapped.overrideAttrs (old: {
     inherit version src;
-    cargoHash = fakeHash;
+    cargoHash = "sha256-2J/rzAs4nC1lwvdgezqtPX3fVr6EVITyo9t2QK72hpc=";
     npmDeps = prev.fetchNpmDeps {
       name = "unsloth-desktop-unwrapped-${version}-npm-deps";
       inherit src;
