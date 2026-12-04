@@ -21,6 +21,11 @@ let
     '';
   };
 
+  # cua-driver is the only OS path for Computer Use; Hermes resolves it from
+  # HERMES_CUA_DRIVER_CMD (gateway) or PATH (interactive shells). Both are fed
+  # from this one derivation, so the version always matches Hermes's own pin.
+  cua-driver = pkgs.callPackage ../modules/pkgs/cua-driver.nix { };
+
   hindsight-client = config.services.hermes-agent.package.python.pkgs.buildPythonPackage {
     pname = "hindsight-client";
     # Must track the hardcoded version in the locked hindsight input's
@@ -57,7 +62,16 @@ in
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/ln -sfn ${hindsight-hermes} ${config.home.homeDirectory}/.hermes/plugins/hindsight
   '';
 
-  systemd.user.services.hermes-agent.Service.Environment = lib.mkAfter [ "HERMES_MANAGED=false" ];
+  systemd.user.services.hermes-agent.Service.Environment = lib.mkAfter [
+    "HERMES_MANAGED=false"
+    "HERMES_CUA_DRIVER_CMD=${cua-driver}/bin/cua-driver"
+    # The gateway starts before the graphical session, so it has no DISPLAY;
+    # cua-driver drives Linux through X11/XWayland only, and :0 is where
+    # Hyprland's XWayland lands.
+    "DISPLAY=:0"
+  ];
+
+  home.packages = [ cua-driver ];
 
   home.activation.hermesUnmanaged = lib.hm.dag.entryAfter [ "hermesAgentSetup" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -m 0600 ${unmanaged} ${config.home.homeDirectory}/.hermes/.managed
