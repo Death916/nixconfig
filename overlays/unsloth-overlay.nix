@@ -16,7 +16,7 @@ let
     owner = "unslothai";
     repo = "unsloth";
     tag = "v${version}";
-    hash = fakeHash;
+    hash = "sha256-ctnHQSbqqwhsyIMo8jkVTJidpO9cAr28l55tFs5H4Mw=";
   };
 
   unwrapped = prev.unsloth-desktop.passthru.unsloth-desktop-unwrapped.overrideAttrs (old: {
