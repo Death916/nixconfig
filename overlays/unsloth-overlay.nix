@@ -3,14 +3,10 @@
 # wrapper is rebuilt because nixpkgs bakes ${runScript} into the bwrap script at
 # eval time, and `.override` on this package is callPackage's dependency
 # override (package.nix:1), not buildFHSEnv's.
-#
-# The hashes are fakeHash on purpose: the release tarball, the cargo vendor tree
-# and the npm deps are all new. The first build prints the "got: sha256-..." lines.
 final: prev:
 let
   lib = prev.lib;
   version = "0.1.929-beta";
-  fakeHash = lib.fakeHash;
 
   src = prev.fetchFromGitHub {
     owner = "unslothai";
@@ -26,7 +22,7 @@ let
       name = "unsloth-desktop-unwrapped-${version}-npm-deps";
       inherit src;
       sourceRoot = "${src.name}/studio/frontend";
-      hash = fakeHash;
+      hash = "sha256-ep53xS/wMCQ8lr1U58PUTdFbZVHWf/EgUk4ZtgV4OgI=";
     };
     preBuild = lib.replaceStrings [ "0.1.920-beta" ] [ version ] old.preBuild;
   });
