@@ -1,37 +1,69 @@
 # Bump nixpkgs-unstable's unsloth-desktop (0.1.920-beta) to v0.1.929-beta.
-# Only the source and the three fixed-output hashes change; everything else
-# (patches, FHS env, hooks) is reused from the nixpkgs derivation.
+# The build half just overrides attrs on the existing derivation. The FHS
+# wrapper is rebuilt because nixpkgs bakes ${runScript} into the bwrap script at
+# eval time, and `.override` on this package is callPackage's dependency
+# override (package.nix:1), not buildFHSEnv's.
 #
-# The hashes are fakeHash on purpose: the tarball, the cargo vendor tree and the
-# npm deps are all new. The first build prints the three "got: sha256-..." lines.
+# The hashes are fakeHash on purpose: the release tarball, the cargo vendor tree
+# and the npm deps are all new. The first build prints the "got: sha256-..." lines.
 final: prev:
 let
   lib = prev.lib;
   version = "0.1.929-beta";
+  fakeHash = lib.fakeHash;
 
   src = prev.fetchFromGitHub {
     owner = "unslothai";
     repo = "unsloth";
     tag = "v${version}";
-    hash = lib.fakeHash;
+    hash = fakeHash;
   };
 
   unwrapped = prev.unsloth-desktop.passthru.unsloth-desktop-unwrapped.overrideAttrs (old: {
     inherit version src;
-    cargoHash = lib.fakeHash;
+    cargoHash = fakeHash;
     npmDeps = prev.fetchNpmDeps {
       name = "unsloth-desktop-unwrapped-${version}-npm-deps";
       inherit src;
       sourceRoot = "${src.name}/studio/frontend";
-      hash = lib.fakeHash;
+      hash = fakeHash;
     };
     preBuild = lib.replaceStrings [ "0.1.920-beta" ] [ version ] old.preBuild;
   });
 in
 {
-  unsloth-desktop = prev.unsloth-desktop.override {
+  unsloth-desktop = prev.buildFHSEnv {
+    pname = "unsloth-desktop";
     inherit version;
+    includeClosures = true;
+
+    targetPkgs =
+      pkgs: with pkgs; [
+        webkitgtk_4_1
+        gtk3
+        libsoup_3
+        glib-networking
+        gsettings-desktop-schemas
+        hicolor-icon-theme
+        shared-mime-info
+        libayatana-appindicator
+        libnghttp2
+        nodejs_24
+        cacert
+        gcc
+        pciutils
+        vulkan-loader
+      ];
+
+    profile = ''
+      export SSL_CERT_FILE="${prev.cacert}/etc/ssl/certs/ca-bundle.crt"
+      export GIO_EXTRA_MODULES="${prev.glib-networking}/lib/gio/modules:$GIO_EXTRA_MODULES"
+      export WEBKIT_DISABLE_DMABUF_RENDERER=1
+      export CC=gcc
+    '';
+
     runScript = "${unwrapped}/bin/unsloth-studio";
+
     extraInstallCommands = ''
       install -Dm644 ${unwrapped}/share/applications/Unsloth.desktop \
         $out/share/applications/unsloth-desktop.desktop
@@ -40,8 +72,7 @@ in
       install -Dm644 ${unwrapped}/share/icons/hicolor/128x128/apps/unsloth-studio.png \
         $out/share/icons/hicolor/128x128/apps/unsloth-studio.png
     '';
-    passthru = prev.unsloth-desktop.passthru // {
-      unsloth-desktop-unwrapped = unwrapped;
-    };
+
+    passthru.unsloth-desktop-unwrapped = unwrapped;
   };
 }
