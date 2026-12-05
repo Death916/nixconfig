@@ -39,11 +39,58 @@
     inherit (pkgs) system;
     config.allowUnfree = true;
   }).linuxKernel.packages.linux_zen;
-  boot.kernelModules = [ "btusb" ];
+  boot.kernelModules = [
+    "btusb"
+    "nct6775" # Nuvoton NCT6797 Super-I/O: CPU/case fan RPM + PWM sensors
+  ];
   boot.kernelParams = [ 
     "nvidia-drm.modeset=1" 
     "nvidia_drm.fbdev=1" 
   ];
+
+  # --- CPU power / thermals (desktop only) ---
+  # "ondemand" does not exist under amd-pstate-epp, so the old setting only made
+  # cpufreq.service fail at boot. powersave is the only sane choice here.
+  powerManagement.cpuFreqGovernor = "powersave";
+
+  # amd-pstate-epp defaults to the 2.22 GHz "lowest non-linear" floor with an EPP
+  # of balance_performance. Allowing the real 563 MHz floor and preferring power
+  # measured ~5°C cooler idle (59 -> 54°C) and 3.3 -> 2.1 GHz idle clocks.
+  systemd.services.cpu-power-policy = {
+    description = "Set AMD P-state energy preference and idle frequency floor";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "cpufreq.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for p in /sys/devices/system/cpu/cpufreq/policy*; do
+        echo power > "$p/energy_performance_preference" || true
+        echo 563000 > "$p/scaling_min_freq" || true
+      done
+    '';
+  };
+
+  # --- Snapper ---
+  # snapper-timeline was failing for /home and /nix because their .snapshots
+  # subvolumes never existed. Create them (idempotently) before any timeline run.
+  systemd.services.snapper-snapshot-subvols = {
+    description = "Create .snapshots btrfs subvolumes for snapper";
+    wantedBy = [ "multi-user.target" ];
+    before = [
+      "snapper-timeline.service"
+      "snapper-cleanup.service"
+    ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      for sv in /home /nix; do
+        if [ ! -e "$sv/.snapshots" ]; then
+          ${pkgs.btrfs-progs}/bin/btrfs subvolume create "$sv/.snapshots"
+        fi
+      done
+    '';
+  };
 
   # Fix for resume lockups on Systemd 256+ (Common in 2025/2026)
   systemd.services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
