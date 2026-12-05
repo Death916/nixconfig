@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  inputs,
   ...
 }:
 {
@@ -34,11 +33,9 @@
 
   networking.hostName = "death-pc";
 
-  # Pinned to the last working linux-zen kernel (7.1.10) because linux-zen 7.2+ breaks the NVIDIA driver (os-interface.c strncpy removal)
-  boot.kernelPackages = (import inputs.nixpkgs-kernel-zen {
-    inherit (pkgs) system;
-    config.allowUnfree = true;
-  }).linuxKernel.packages.linux_zen;
+  # Use nixpkgs' linux-zen (7.3.6 on 26.11). The 7.1.10 pin was for the older
+  # 595 NVIDIA driver; 26.11 ships NVIDIA 620.73.04, which supports 7.3.
+  boot.kernelPackages = pkgs.linuxKernel.packages.linux_zen;
   boot.kernelModules = [
     "btusb"
     "nct6775" # Nuvoton NCT6797 Super-I/O: CPU/case fan RPM + PWM sensors
