@@ -5,9 +5,9 @@
     efiSupport = true;
     efiInstallAsRemovable = true;
     device = "nodev";
+    copyKernels = false;
   };
-  boot.loader.efi.efiSysMountPoint = "/boot/efi";
-  fileSystems."/boot/efi" = {
+  fileSystems."/boot" = {
     device = "/dev/disk/by-uuid/BE81-CF02";
     fsType = "vfat";
   };
