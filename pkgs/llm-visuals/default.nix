@@ -12,6 +12,9 @@
   rustPlatform,
   fetchFromGitHub,
   sqlite,
+  coreutils,
+  gnused,
+  gnugrep,
 }:
 
 rustPlatform.buildRustPackage {
@@ -35,6 +38,19 @@ rustPlatform.buildRustPackage {
   # relying on the crate's own library, so the store path is hashed and the
   # binary gets a RUNPATH from the build input.
   buildInputs = [ sqlite ];
+
+  # Wrap the binary: when a Studio-managed Strata server is running, attach to
+  # its native engine with the per-launch API key from the run config (Strata
+  # answers /metrics and /v1/models with 401 otherwise, and auto-detection
+  # otherwise lands on Studio's own wrapper process). With no Strata running
+  # it execs the plain binary, so every other engine is unaffected.
+  postInstall = ''
+    mv $out/bin/llm-visuals $out/bin/.llm-visuals
+    sed -e "s|@real@|$out/bin/.llm-visuals|" \
+        -e "s|@path@|${lib.makeBinPath [ coreutils gnused gnugrep ]}|" \
+        ${./strata-wrapper.sh} > $out/bin/llm-visuals
+    chmod 755 $out/bin/llm-visuals
+  '';
 
   meta = {
     description = "Live terminal dashboard for a locally running LLM: throughput, GPUs, context, MTP acceptance, layer and expert activity";
