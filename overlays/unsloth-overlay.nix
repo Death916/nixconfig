@@ -1,4 +1,4 @@
-# Bump nixpkgs-unstable's unsloth-desktop (0.1.920-beta) to v0.1.929-beta.
+# Bump nixpkgs-unstable's unsloth-desktop (0.1.920-beta) to v0.1.930-beta.
 # The build half just overrides attrs on the existing derivation. The FHS
 # wrapper is rebuilt because nixpkgs bakes ${runScript} into the bwrap script at
 # eval time, and `.override` on this package is callPackage's dependency
@@ -6,13 +6,13 @@
 final: prev:
 let
   lib = prev.lib;
-  version = "0.1.929-beta";
+  version = "0.1.930-beta";
 
   src = prev.fetchFromGitHub {
     owner = "unslothai";
     repo = "unsloth";
     tag = "v${version}";
-    hash = "sha256-ctnHQSbqqwhsyIMo8jkVTJidpO9cAr28l55tFs5H4Mw=";
+    hash = "sha256-izd90TZ+L2tvRkhb8Yq4hZoeCOpFre1BKQMDDYX2KFk=";
   };
 
   unwrapped = prev.unsloth-desktop.passthru.unsloth-desktop-unwrapped.overrideAttrs (old: {
@@ -22,7 +22,7 @@ let
       name = "unsloth-desktop-unwrapped-${version}-npm-deps";
       inherit src;
       sourceRoot = "${src.name}/studio/frontend";
-      hash = "sha256-ep53xS/wMCQ8lr1U58PUTdFbZVHWf/EgUk4ZtgV4OgI=";
+      hash = "sha256-if/lxGbYglDZZFG35A41Zb7tF3pTXi/LWrWlcnyxuZI=";
     };
     preBuild = lib.replaceStrings [ "0.1.920-beta" ] [ version ] old.preBuild;
   });
