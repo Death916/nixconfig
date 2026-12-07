@@ -121,6 +121,7 @@
     unstablePkgs.cura-appimage
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
+    (pkgs.callPackage ../pkgs/llm-visuals { })
   ];
 
   programs.ghostty = {

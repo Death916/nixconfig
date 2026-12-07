@@ -1,0 +1,42 @@
+# pkgs/llm-visuals/default.nix
+# Live terminal dashboard for a locally running LLM (tok/s, TTFT, GPUs,
+# context, MTP acceptance, layer and MoE expert activity). Reads llama.cpp,
+# vLLM, SGLang, Ollama, Strata, TabbyAPI and others; no network egress except
+# the opt-in --export-listen server.
+#
+# Audited 2026-12-07 (rev 7a241dd): no keylogging, no telemetry, standard
+# crates only. Process spawns are nvidia-smi/xpu-smi/sysctl/notify-send and
+# the optional python bridge (transformers attention view).
+{
+  lib,
+  rustPlatform,
+  fetchFromGitHub,
+}:
+
+rustPlatform.buildRustPackage {
+  pname = "llm-visuals";
+  version = "0.14.0-unstable-2026-11-29";
+
+  src = fetchFromGitHub {
+    owner = "DingoOz";
+    repo = "llm-visuals";
+    rev = "7a241dd2eb51babeef8ed57c96fdbf7870e74e37";
+    hash = "sha256-AWVPVhYK+TTyB8mwDKBb4Ni9y5SIAsmdOUCDQD+xCQE=";
+  };
+
+  # crates.io only, no git or path dependencies, so no outputHashes are needed
+  # and there is no cargoHash to fill in. Keep this copy in step with the src
+  # rev above (cp Cargo.lock pkgs/llm-visuals/Cargo.lock).
+  cargoLock.lockFile = ./Cargo.lock;
+
+  # rusqlite is built with its bundled SQLite (features = ["bundled"]), so the
+  # C compiler from stdenv is enough; no system sqlite/openssl is needed.
+
+  meta = {
+    description = "Live terminal dashboard for a locally running LLM: throughput, GPUs, context, MTP acceptance, layer and expert activity";
+    homepage = "https://github.com/DingoOz/llm-visuals";
+    license = lib.licenses.mit;
+    mainProgram = "llm-visuals";
+    platforms = lib.platforms.linux;
+  };
+}
