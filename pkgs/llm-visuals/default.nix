@@ -11,6 +11,7 @@
   lib,
   rustPlatform,
   fetchFromGitHub,
+  sqlite,
 }:
 
 rustPlatform.buildRustPackage {
@@ -29,8 +30,11 @@ rustPlatform.buildRustPackage {
   # rev above (cp Cargo.lock pkgs/llm-visuals/Cargo.lock).
   cargoLock.lockFile = ./Cargo.lock;
 
-  # rusqlite is built with its bundled SQLite (features = ["bundled"]), so the
-  # C compiler from stdenv is enough; no system sqlite/openssl is needed.
+  # rusqlite is built with its bundled SQLite (features = ["bundled"]), but the
+  # link line still asks for -lsqlite3; point it at nixpkgs' sqlite instead of
+  # relying on the crate's own library, so the store path is hashed and the
+  # binary gets a RUNPATH from the build input.
+  buildInputs = [ sqlite ];
 
   meta = {
     description = "Live terminal dashboard for a locally running LLM: throughput, GPUs, context, MTP acceptance, layer and expert activity";
