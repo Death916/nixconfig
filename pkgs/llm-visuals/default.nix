@@ -28,6 +28,13 @@ rustPlatform.buildRustPackage {
     hash = "sha256-AWVPVhYK+TTyB8mwDKBb4Ni9y5SIAsmdOUCDQD+xCQE=";
   };
 
+  # Local patches (kept in ./patches, applied by stdenv):
+  #   strata-expert-cache — read Strata's expert-cache counters from /metrics
+  #   and show an EXPERT CACHE panel instead of "dense model"; also recognises
+  #   `python -m serve.server --engine strata` so the model's GGUF is found and
+  #   LAYERS shows the real count (40), not 1.
+  patches = [ ./patches/strata-expert-cache.patch ];
+
   # crates.io only, no git or path dependencies, so no outputHashes are needed
   # and there is no cargoHash to fill in. Keep this copy in step with the src
   # rev above (cp Cargo.lock pkgs/llm-visuals/Cargo.lock).
