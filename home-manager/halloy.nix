@@ -144,7 +144,7 @@
         click_channel_name = "replace-pane";
         default_action = "replace-pane";
         buffer = "replace-pane";
-        max_width = 100;
+        max_width = 150;
       };
 
       logging.enabled = true;
