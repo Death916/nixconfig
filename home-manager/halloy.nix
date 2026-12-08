@@ -91,7 +91,7 @@
         port = 6667;
         use_tls = false;
         # channels = [ "#am-members" ];
-        # password_file = "/home/death916/.config/halloy/libera.pass";
+        password_file = "/home/death916/.config/halloy/libera.pass";
       };
 
       actions = {
