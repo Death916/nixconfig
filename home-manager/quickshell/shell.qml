@@ -24,5 +24,12 @@ ShellRoot {
             Omadeck {}
         }
     }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: Component {
+            Cube {}
+        }
+    }
 }
 

@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -9,6 +10,12 @@ let
   c = config.lib.stylix.colors;
 in
 {
+  options.overview.cube.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Compiz-style desktop cube overlay bound to SUPER+O.";
+  };
+
   home.packages = [
     inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
     pkgs.playerctl
