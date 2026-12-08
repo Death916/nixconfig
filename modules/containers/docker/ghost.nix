@@ -121,6 +121,7 @@ in
 
   virtualisation.oci-containers.containers."ghost-ghost" = {
     image = "ghost:6-alpine";
+    pull = "always";
     environment = {
       NODE_ENV = "production";
       url = "https://blog.death916.xyz";

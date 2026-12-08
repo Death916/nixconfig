@@ -5,10 +5,21 @@
     efiSupport = true;
     efiInstallAsRemovable = true;
     device = "nodev";
+    copyKernels = false;
   };
-  fileSystems."/boot" = { device = "/dev/disk/by-uuid/BE81-CF02"; fsType = "vfat"; };
-  boot.initrd.availableKernelModules = [ "ata_piix" "uhci_hcd" "xen_blkfront" ];
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/BE81-CF02";
+    fsType = "vfat";
+  };
+  boot.initrd.availableKernelModules = [
+    "ata_piix"
+    "uhci_hcd"
+    "xen_blkfront"
+  ];
   boot.initrd.kernelModules = [ "nvme" ];
-  fileSystems."/" = { device = "/dev/sda1"; fsType = "ext4"; };
-  
+  fileSystems."/" = {
+    device = "/dev/disk/by-uuid/d672952d-4866-4a45-8fb2-897b872ca98f";
+    fsType = "ext4";
+  };
+
 }
