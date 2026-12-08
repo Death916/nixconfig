@@ -333,4 +333,6 @@
     enable = true;
     configFile = "/var/lib/ergotest/ircd.yaml";
   };
+
+  services.gnome.at-spi2-core.enable = true;
 }

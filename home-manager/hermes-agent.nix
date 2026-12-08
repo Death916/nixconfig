@@ -73,6 +73,30 @@ in
 
   home.packages = [ cua-driver ];
 
+  home.sessionVariables = {
+    HERMES_CUA_DRIVER_CMD = "${cua-driver}/bin/cua-driver";
+    CUA_DRIVER_RS_ENABLE_WAYLAND = "1";
+    QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
+  };
+
+  programs.dconf.enable = true;
+
+  dconf.settings."org/gnome/desktop/interface".toolkit-accessibility = true;
+
+  systemd.user.services.cua-driver = {
+    Unit = {
+      Description = "Cua Driver daemon";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${cua-driver}/bin/cua-driver serve";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   home.activation.hermesUnmanaged = lib.hm.dag.entryAfter [ "hermesAgentSetup" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -m 0600 ${unmanaged} ${config.home.homeDirectory}/.hermes/.managed
   '';

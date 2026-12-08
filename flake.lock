@@ -471,6 +471,18 @@
         "type": "github"
       }
     },
+    "hyprcube": {
+      "locked": {
+        "lastModified": 1796732376,
+        "narHash": "sha256-qqhSOiN7ERfm/IZ4OzTILD4QAwWw9/ncsfh8OcogAfs=",
+        "path": "/home/death916/Documents/code/hyprcube",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/death916/Documents/code/hyprcube",
+        "type": "path"
+      }
+    },
     "hyprcursor": {
       "inputs": {
         "hyprlang": [
@@ -1173,6 +1185,7 @@
         "hermes-agent": "hermes-agent",
         "hindsight": "hindsight",
         "home-manager": "home-manager_2",
+        "hyprcube": "hyprcube",
         "hyprland": "hyprland",
         "llm-agents": "llm-agents",
         "nix-amd-ai": "nix-amd-ai",
