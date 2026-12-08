@@ -79,8 +79,6 @@ in
     QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
   };
 
-  programs.dconf.enable = true;
-
   dconf.settings."org/gnome/desktop/interface".toolkit-accessibility = true;
 
   systemd.user.services.cua-driver = {
