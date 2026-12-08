@@ -121,6 +121,7 @@
     unstablePkgs.cura-appimage
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
+    unstablePkgs.meli
     (pkgs.callPackage ../pkgs/llm-visuals { })
   ];
 
