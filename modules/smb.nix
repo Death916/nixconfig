@@ -14,9 +14,13 @@
         # will be assigned to the 'media_services' group.
         "force group" = "media_services";
 
+        # Keep the ACLs inherited from the share root instead of letting smbd
+        # rewrite them from the client's requested mode.
+        "inherit acls" = "yes";
+
         # Set permissions for new files/dirs to allow group write access.
         "create mask" = "0660";      # File permissions: rw-rw----
-        "directory mask" = "0770";   # Directory permissions: rwxrwx---
+        "directory mask" = "2770";   # Directory permissions: rwxrws---
       };
     };
   };

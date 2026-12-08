@@ -68,25 +68,70 @@
     port = 13378;
   };
 
+  # Ownership/modes are set on the roots only. The old `Z` rules chowned the
+  # whole multi-TB tree at every boot and every nixos-rebuild; a walk stalled on
+  # the media LV is what blocked service activation and got the rebuild stuck.
+  # Group access for new entries is handled by the default ACLs below instead.
   systemd.tmpfiles.rules = [
-    "Z /storage/services/qbittorrent 2775 qbittorrent media_services - -"
-    "Z /storage/services/qbittorrent/config 0775 qbittorrent media_services - -"
-    "Z /media/storage/media 2775 death916 media_services - -"
-    "Z /media/storage/media/books/c2c 2775 c2c media_services - -"
-    "Z /storage/services/immich 2775 immich media_services -"
-    "Z /storage/services/immich/upload 2775 immich media_services -"
-    "Z /storage/services/immich/upload/library 2775 immich media_services -"
-    "Z /storage/services/immich/upload/thumbs 2775 immich media_services -"
-    "Z /storage/services/immich/upload/encoded-video 2775 immich media_services -"
-    "Z /storage/services/immich/upload/profile 2775 immich media_services -"
-    "Z /storage/services/immich/upload/upload 2775 immich media_services -"
-    "Z /storage/services/immich/upload/backups 2775 immich media_services -"
+    "d /storage/services/qbittorrent 2775 qbittorrent media_services - -"
+    "d /storage/services/qbittorrent/config 0775 qbittorrent media_services - -"
+    "d /media/storage/media 2775 death916 media_services - -"
+    "d /media/storage/media/books/c2c 2775 c2c media_services - -"
+    "d /storage/services/immich 2775 immich media_services - -"
+    "d /storage/services/immich/upload 2775 immich media_services - -"
+    "d /storage/services/immich/upload/library 2775 immich media_services - -"
+    "d /storage/services/immich/upload/thumbs 2775 immich media_services - -"
+    "d /storage/services/immich/upload/encoded-video 2775 immich media_services - -"
+    "d /storage/services/immich/upload/profile 2775 immich media_services - -"
+    "d /storage/services/immich/upload/upload 2775 immich media_services - -"
+    "d /storage/services/immich/upload/backups 2775 immich media_services - -"
     "f /storage/services/immich/upload/library/.immich 0660 immich media_services -"
     "f /storage/services/immich/upload/thumbs/.immich 0660 immich media_services -"
     "f /storage/services/immich/upload/encoded-video/.immich 0660 immich media_services -"
     "f /storage/services/immich/upload/upload/.immich 0660 immich media_services -"
     "f /storage/services/immich/upload/profile/.immich 0660 immich media_services -"
+    # Default ACLs: anything created under these roots inherits group r/w,
+    # whatever umask the creating service runs with. `A` is non-recursive, so
+    # this costs nothing at boot or on a rebuild. Replaces the old recursive `Z`.
+    "A /media/storage/media - - - - d:g:media_services:rwX"
+    "A /storage/services/qbittorrent - - - - d:g:media_services:rwX"
+    "A /storage/services/immich - - - - d:g:media_services:rwX"
   ];
+
+  # Files copied into these trees (cp does not inherit ACLs and lands 0644) are
+  # repaired nightly instead of during boot or a rebuild. Anything a service
+  # creates is already covered by the default ACLs above.
+  systemd.services.media-acls = {
+    description = "Repair media_services group ACLs on the media trees";
+    serviceConfig = {
+      Type = "oneshot";
+      Nice = 19;
+      IOSchedulingClass = "idle";
+      ExecStart = pkgs.writeShellScript "media-acls" ''
+        set -u
+        for d in /media/storage/media /storage/services/qbittorrent /storage/services/immich; do
+          if [ ! -d "$d" ]; then
+            continue
+          fi
+          if [ "$d" = /media/storage/media ] && [ "$(${pkgs.coreutils}/bin/stat -c %d /media)" = "$(${pkgs.coreutils}/bin/stat -c %d /)" ]; then
+            echo "skipping $d: /media is not mounted"
+            continue
+          fi
+          ${pkgs.acl}/bin/setfacl -R -m g:media_services:rwX "$d"
+          ${pkgs.findutils}/bin/find "$d" -type d -exec ${pkgs.acl}/bin/setfacl -m d:g:media_services:rwX {} +
+        done
+      '';
+    };
+  };
+
+  systemd.timers.media-acls = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "04:00";
+      Persistent = false;
+      RandomizedDelaySec = "15m";
+    };
+  };
 
   services.jellyfin = {
     enable = true;
