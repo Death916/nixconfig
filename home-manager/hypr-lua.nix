@@ -549,9 +549,7 @@ in
         {
           _args = [
             "SUPER+O"
-            (ml ''hl.dsp.exec_cmd("qs ipc call ${
-              if config.overview.cube.enable then "cube" else "omadeck"
-            } toggle")'')
+            (ml ''hl.dsp.exec_cmd("qs ipc call cube toggle")'')
           ];
         }
 
