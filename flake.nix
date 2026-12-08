@@ -3,11 +3,11 @@
   description = "NixOS configurations for laptop and homelab server";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable"; # Added for Home Assistant
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rust-overlay = {
@@ -61,9 +61,9 @@
       overlays = {
         rust = rust-overlay.overlays.default;
         # halloy = import ./overlays/halloy-overlay.nix;
-        waveterm = import ./overlays/waveterm-overlay.nix;
         karakeep = import ./overlays/karakeep-overlay.nix;
         realvnc = import ./overlays/realvnc-overlay.nix;
+        unsloth = import ./overlays/unsloth-overlay.nix;
       };
 
     in
@@ -78,7 +78,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 # overlays.halloy
                 overlays.realvnc
@@ -93,6 +92,7 @@
                 overlays = [
                   overlays.rust
                   # overlays.halloy
+                  overlays.unsloth
                 ];
               };
             };
@@ -123,7 +123,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 # overlays.halloy
                 overlays.realvnc
@@ -138,6 +137,7 @@
                 overlays = [
                   overlays.rust
                   # overlays.halloy
+                  overlays.unsloth
                 ];
               };
             };
@@ -162,7 +162,6 @@
               inherit system;
               config.allowUnfree = true;
               overlays = [
-                overlays.waveterm
                 overlays.rust
                 overlays.realvnc
               ];
@@ -173,7 +172,7 @@
               unstablePkgs = import nixpkgs-unstable {
                 inherit system;
                 config.allowUnfree = true;
-                overlays = [ ];
+                overlays = [ overlays.unsloth ];
               };
             };
             modules = [
@@ -228,7 +227,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   overlays.karakeep
@@ -270,7 +268,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   # overlays.karakeep # server-side only
@@ -311,7 +308,6 @@
               stylix.nixosModules.stylix
               {
                 nixpkgs.overlays = [
-                  overlays.waveterm
                   overlays.rust
                   # overlays.halloy
                   overlays.karakeep

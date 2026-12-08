@@ -1,0 +1,286 @@
+diff --git a/src/observe.rs b/src/observe.rs
+index df7822e..33e713e 100644
+--- a/src/observe.rs
++++ b/src/observe.rs
+@@ -75,6 +75,29 @@ fn http_request(host: &str, port: u16, path: &str, auth: &HttpAuth, accept: &str
+     )
+ }
+ 
++/// Strata's expert cache, as the engine reports it. The cache holds
++/// expert-sized slots in VRAM and streams the rest from system RAM or the
++/// SSD; these are the cache's own counters, not a record of which expert
++/// each token routed to (the engine publishes no routing).
++#[derive(Debug, Clone, Copy, Default, PartialEq)]
++pub struct ExpertCache {
++    /// Expert-sized slots currently holding an expert (`engine.expert_slots`).
++    pub resident: usize,
++    /// The model's routed experts in total (`engine.experts`).
++    pub total: usize,
++    /// VRAM the resident experts occupy, MiB (`engine.expert_cache_mib`).
++    pub cache_mib: Option<f32>,
++    /// Newest request: share of its expert lookups served from VRAM.
++    pub hit_rate: Option<f32>,
++    /// Newest request: share of its expert traffic that crossed PCIe.
++    pub pcie_share: Option<f32>,
++    /// Newest request: MiB read back from the SSD.
++    pub file_mb: Option<f32>,
++    /// Newest request: expert blobs it took from RAM / the file.
++    pub ram_blobs: Option<usize>,
++    pub file_blobs: Option<usize>,
++}
++
+ /// Live numbers from an inference HTTP API (llama.cpp /slots, etc.).
+ #[derive(Debug, Clone, Default)]
+ pub struct LiveStats {
+@@ -165,6 +188,9 @@ pub struct LiveStats {
+     pub engine_label: Option<String>,
+     /// Threads the engine says it computes on the CPU with (Maya `cpu_threads`).
+     pub engine_threads: Option<u32>,
++    /// Strata's expert cache: resident slots and the newest request's
++    /// hit/PCIe/read figures. `None` on engines that publish no cache.
++    pub expert_cache: Option<ExpertCache>,
+ }
+ 
+ /// Per-request decode count when `/slots` does not carry `n_decoded`.
+@@ -492,6 +518,7 @@ pub fn parse_slots(body: &str) -> Option<LiveStats> {
+         tiers: None,
+         engine_label: None,
+         engine_threads: None,
++        expert_cache: None,
+     })
+ }
+ 
+diff --git a/src/render.rs b/src/render.rs
+index 914dc69..592e047 100644
+--- a/src/render.rs
++++ b/src/render.rs
+@@ -22,7 +22,7 @@ use crate::fade::FadeState;
+ use crate::gpu::{ClockReasons, GpuStats, ReasonLevel};
+ use crate::landscape::{self, Camera};
+ use crate::model_detect::DetectedModel;
+-use crate::observe::{ExpertStats, LiveStats};
++use crate::observe::{ExpertCache, ExpertStats, LiveStats};
+ use crate::ollama;
+ use crate::perf::{Meter, PerfTracker, Phase, RequestRecord};
+ use crate::pipeline::{GeneratedText, TokenBuffer};
+@@ -2125,6 +2125,75 @@ impl Renderer {
+         frame.render_widget(Paragraph::new(lines), inner);
+     }
+ 
++    /// Strata's expert cache: the resident slots, the VRAM they hold, and
++    /// what the newest request found there. The engine routes per token but
++    /// publishes no routing, so this is the cache's tally, not a map.
++    fn render_expert_cache(&self, frame: &mut Frame, area: Rect, c: &ExpertCache, d: &Dashboard) {
++        let title = " ◆ EXPERT CACHE ";
++        let block = panel(title, pal::VIOLET);
++        // The engine updates the counters while it generates; between
++        // requests they are the last one's.
++        let block = if d.live.processing {
++            block
++        } else {
++            let right = Line::from(Span::styled(
++                " last request ",
++                Style::default().fg(pal::c(pal::TEXT_MUTED)),
++            ))
++            .right_aligned();
++            with_right(block, title, right, area).0
++        };
++        let inner = block.inner(area);
++        frame.render_widget(block, area);
++        let muted = Style::default().fg(pal::c(pal::TEXT_MUTED));
++        let text = Style::default().fg(pal::c(pal::TEXT));
++        let mut lines = Vec::new();
++        // Resident expert slots and the VRAM they hold.
++        let total = c.total.max(c.resident);
++        let mut row = vec![
++            Span::styled("VRAM ", muted),
++            Span::styled(
++                format!("{} / {}", fmt_int(c.resident), fmt_int(total)),
++                text.add_modifier(Modifier::BOLD),
++            ),
++            Span::styled(" experts", muted),
++        ];
++        if let Some(mib) = c.cache_mib.filter(|m| *m > 0.0) {
++            row.push(Span::styled(format!("  ·  {:.1} GiB", mib / 1024.0), muted));
++        }
++        lines.push(Line::from(row));
++        // The last request's expert-cache hit rate.
++        let mut hit = vec![Span::styled("hit  ", muted)];
++        if let Some(h) = c.hit_rate.filter(|h| h.is_finite()) {
++            let frac = h.clamp(0.0, 1.0);
++            let gauge_w = inner.width.saturating_sub(24) as usize;
++            hit.extend(gauge(frac, None, gauge_w, GaugeStyle::Flow));
++            hit.push(Span::styled(
++                format!(" {:>5.1}%", frac * 100.0),
++                text.add_modifier(Modifier::BOLD),
++            ));
++        } else {
++            hit.push(Span::styled("—", muted));
++        }
++        lines.push(Line::from(hit));
++        // Where that request's experts came from.
++        let mut tail = Vec::new();
++        if let Some(p) = c.pcie_share {
++            tail.push(format!("PCIe {:.0}%", p * 100.0));
++        }
++        if let Some(mb) = c.file_mb.filter(|m| *m >= 0.05) {
++            tail.push(format!("disk {mb:.1} MB"));
++        }
++        if let (Some(ram), Some(file)) = (c.ram_blobs, c.file_blobs) {
++            tail.push(format!("blobs {ram} RAM / {file} file"));
++        }
++        if !tail.is_empty() {
++            lines.push(Line::from(Span::styled(tail.join("  ·  "), muted)));
++        }
++        lines.truncate(inner.height as usize);
++        frame.render_widget(Paragraph::new(lines), inner);
++    }
++
+     fn render_experts(&self, frame: &mut Frame, area: Rect, d: &Dashboard) {
+         if !d.attention.is_empty() {
+             let block = panel(" ◆ OUTPUT ", pal::VIOLET);
+@@ -2152,6 +2221,15 @@ impl Renderer {
+                 "expert routing is not in the log",
+             );
+         }
++        // Strata caches experts instead of publishing routing: show the
++        // cache rather than calling the model dense. Maya's tier view wins
++        // when the engine reports tiers.
++        if d.live.tiers.is_none() {
++            if let Some(c) = d.live.expert_cache.as_ref() {
++                self.render_expert_cache(frame, area, c, d);
++                return;
++            }
++        }
+         // Maya says where each token found its experts — the story of an
+         // engine that streams them in from RAM and the SSD — so that leads
+         // the panel, and the map follows in what is left.
+diff --git a/src/sglang.rs b/src/sglang.rs
+index 45cffd0..4088054 100644
+--- a/src/sglang.rs
++++ b/src/sglang.rs
+@@ -400,6 +400,7 @@ impl SglangAdapter {
+             tiers: None,
+             engine_label: None,
+             engine_threads: None,
++            expert_cache: None,
+         };
+ 
+         // (generated_total, steps_total) so the caller can apply
+diff --git a/src/strata.rs b/src/strata.rs
+index 06e6940..201beeb 100644
+--- a/src/strata.rs
++++ b/src/strata.rs
+@@ -36,7 +36,9 @@
+ //! request only, the draft depth is `engine.spec`, and each card's VRAM by use
+ //! is `hardware.gpus[].vram_parts`. Its config is a v2 file (`models[]`).
+ 
+-use crate::observe::{http_get, http_get_json, ClosingRequest, HttpAuth, LiveStats, SpecMetrics};
++use crate::observe::{
++    http_get, http_get_json, ClosingRequest, ExpertCache, HttpAuth, LiveStats, SpecMetrics,
++};
+ use serde_json::Value;
+ use std::path::{Path, PathBuf};
+ 
+@@ -116,6 +118,10 @@ pub struct StrataMetrics {
+     pub label: Option<String>,
+     /// `engine.cpu_threads`: the threads Maya's CPU lane computes with.
+     pub cpu_threads: Option<u32>,
++    /// The expert cache (`engine.expert_slots`, `engine.experts`,
++    /// `engine.expert_cache_mib`) and the newest request's `hit_rate`,
++    /// `pcie_share` and file reads. None on dense models.
++    pub expert_cache: Option<ExpertCache>,
+     /// The server is Basalt's (`models[].owned_by == "basalt"`).
+     pub basalt: bool,
+     /// Basalt's draft depth (`engine.spec`, DSpark); 0 elsewhere.
+@@ -344,6 +350,26 @@ pub fn parse_metrics(body: &str) -> Option<StrataMetrics> {
+                 .join("+")
+         })
+         .filter(|s| !s.is_empty());
++    // Strata caches expert weights in VRAM and streams the rest from RAM or
++    // the SSD; it reports the cache's counters, not the routing.
++    let expert_cache = usize_at(engine, "expert_slots").map(|resident| {
++        let req = v
++            .get("requests")
++            .and_then(|r| r.as_array())
++            .and_then(|a| a.first());
++        let f = |k: &str| req.and_then(|r| f64_at(r, k)).map(|x| x as f32);
++        let u = |k: &str| req.and_then(|r| usize_at(r, k));
++        ExpertCache {
++            resident,
++            total: usize_at(engine, "experts").unwrap_or(0),
++            cache_mib: f64_at(engine, "expert_cache_mib").map(|x| x as f32),
++            hit_rate: f("hit_rate"),
++            pcie_share: f("pcie_share"),
++            file_mb: f("file_mb"),
++            ram_blobs: u("ram_blobs"),
++            file_blobs: u("file_blobs"),
++        }
++    });
+     Some(StrataMetrics {
+         model: engine
+             .get("model")
+@@ -386,6 +412,7 @@ pub fn parse_metrics(body: &str) -> Option<StrataMetrics> {
+         cpu_threads: usize_at(engine, "cpu_threads")
+             .filter(|n| *n > 0)
+             .map(|n| n as u32),
++        expert_cache,
+         basalt,
+         spec_max: if basalt {
+             usize_at(engine, "spec").unwrap_or(0)
+@@ -551,6 +578,7 @@ pub fn live_stats(m: &StrataMetrics) -> LiveStats {
+             0.0
+         }),
+         tiers: m.tiers.clone(),
++        expert_cache: m.expert_cache,
+         engine_label: m.label.clone(),
+         engine_threads: m.cpu_threads,
+         weight_gb: m.vram.map(|v| v.weights_gb),
+@@ -706,9 +734,11 @@ pub fn server_engine(cmdline: &str) -> Option<&'static str> {
+     {
+         return Some("basalt");
+     }
++    // `python -m serve.server` names the module, not a server.py path;
++    // Studio and other wrappers launch Strata that way.
+     if !toks
+         .iter()
+-        .any(|t| Path::new(t).file_name().is_some_and(|f| f == "server.py"))
++        .any(|t| *t == "serve.server" || Path::new(t).file_name().is_some_and(|f| f == "server.py"))
+     {
+         return None;
+     }
+@@ -1072,6 +1102,22 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn expert_cache_is_read_from_engine_and_last_request() {
++        let m = parse_metrics(
++            r#"{"engine":{"expert_slots":2657,"experts":10240,"expert_cache_mib":4317.0},
++                "live":{"state":"generating","generated":10},
++                "requests":[{"prompt_tokens":10,"output_tokens":5,"hit_rate":0.258,
++                              "pcie_share":0.031,"file_mb":207.9,"ram_blobs":77,
++                              "file_blobs":163}]}"#,
++        )
++        .unwrap();
++        let c = live_stats(&m).expert_cache.unwrap();
++        assert_eq!((c.resident, c.total), (2657, 10240));
++        assert!((c.hit_rate.unwrap() - 0.258).abs() < 1e-6);
++        assert_eq!(c.file_blobs, Some(163));
++    }
++
+     #[test]
+     fn chained_requests_keep_their_own_prefill_counts_and_timings() {
+         let perf = replay(&[
+diff --git a/src/vllm.rs b/src/vllm.rs
+index d806df0..398fd97 100644
+--- a/src/vllm.rs
++++ b/src/vllm.rs
+@@ -540,6 +540,7 @@ impl VllmAdapter {
+             tiers: None,
+             engine_label: None,
+             engine_threads: None,
++            expert_cache: None,
+         };
+ 
+         let spec = spec_active.then(|| SpecMetrics {

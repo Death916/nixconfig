@@ -16,7 +16,11 @@
     open = true; # Use the open-source kernel module (recommended for RTX 20+ cards)
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;
-    nvidiaPersistenced = true; # Correct way to enable persistence mode
+    # nvidiaPersistenced was a workaround for lock-screen/Wayland crashes when the
+    # GPU slept. powerManagement (above) + kernelSuspendNotifier already set
+    # NVreg_PreserveVideoMemoryAllocations=1, which is the supported fix, so the
+    # daemon is off. Re-enable it if suspend/lock screen regresses.
+    nvidiaPersistenced = false;
   };
   nixpkgs.config.allowUnfree = true;
   services.pipewire = {

@@ -15,7 +15,8 @@
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
-  powerManagement.cpuFreqGovernor = "ondemand"; # hopefully fix low cpu freq
+  # CPU frequency policy is set per device: amd-pstate-epp has no "ondemand"
+  # governor, so setting one here only made cpufreq.service fail on every boot.
   #  hardware.cpu.amd.updateMicrocode = true; # same
 
   nixpkgs.config.allowUnfree = true;

@@ -66,13 +66,11 @@
     ethtool
     pciutils
     usbutils
-    waveterm
     tmux
     nextcloud-client
     unstablePkgs.obsidian
     manix
     wl-clipboard
-    unstablePkgs.gemini-cli
     zellij
     microsoft-edge
     fastfetch
@@ -80,27 +78,24 @@
     asciiquarium # fishies in my term
     vlc
     syncterm
-    tradingview
-    mdcat
     bash-completion
     pamixer
     brightnessctl
     nautilus
     strawberry
-    gcr # gnome keyring prompter
+    gcr_4 # gnome keyring prompter
     # libsForQt5.kdeconnect-kde
     kdePackages.kdeconnect-kde
     restic-browser
     fedistar
     thunderbird
     pavucontrol
-    meli
+    cavasik # cava audio visualizer GUI (cavalier successor)
+    (writeShellScriptBin "cavalier" "exec ${cavasik}/bin/cavasik \"$@\"")
     w3m-full
     newsboat
     hypnotix
     pokemon-colorscripts
-    awscli2
-    unstablePkgs.qwen-code
     # nixpkgs installs the desktop file with "Exec=tauonmb" but renames the
     # binary to tauon; alias it so menu/rofi launches work. Drop when fixed upstream.
     (unstablePkgs.tauon.overrideAttrs (old: {
@@ -113,23 +108,20 @@
     senpai
     duf
     # unstablePkgs.firefoxpwa
-    unstablePkgs.weathr
     rclone
     smartgit
     unstablePkgs.devenv
     unstablePkgs.antigravity-cli
     unstablePkgs.distrobox
-    rpi-imager
     libxcb-cursor
     lmstudio
     resources
     lolcat
     unstablePkgs.opencode
-    unstablePkgs.cosmic-monitor
     unstablePkgs.cura-appimage
-    unstablePkgs.bitwarden-desktop
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
+    (pkgs.callPackage ../pkgs/llm-visuals { })
   ];
 
   programs.ghostty = {
@@ -254,6 +246,7 @@
   programs.firefox = {
     enable = true;
     package = pkgs.firefox;
+    configPath = ".mozilla/firefox";
     # nativeMessagingHosts = [ unstablePkgs.firefoxpwa ];
   };
 
@@ -383,12 +376,12 @@
   programs.btop.enable = true;
   programs.yazi = {
     enable = true;
+    shellWrapperName = "yy";
     settings = {
       show-hidden = true;
     };
   };
   programs.cava.enable = true;
-  programs.cavalier.enable = true;
   programs.lazygit.enable = true;
   # programs.obsidian.enable = true;
   programs.element-desktop.enable = true;
@@ -418,5 +411,4 @@
   };
 
   programs.eza.enable = true;
-  programs.waveterm.enable = true;
 }

@@ -39,8 +39,6 @@
   # Packages specific to nix-asus (do not add to shared modules)
   environment.systemPackages = with pkgs; [
     python3Packages.huggingface-hub # huggingface-cli for downloading GGUF models
-    cosmic-ext-applet-weather
-    cosmic-ext-applet-minimon
   ];
   # AMD GPU display/color debug mask — required on this laptop
   boot.kernelParams = [
@@ -126,8 +124,8 @@
   security.rtkit.enable = true;
 
   # Re-enable the Mullvad GUI and Daemon
-  services.mullvad-vpn.enable = true;
-  services.mullvad-vpn.package = pkgs.mullvad-vpn;
+  # services.mullvad-vpn.enable = true;
+  # services.mullvad-vpn.package = pkgs.mullvad-vpn;
 
   system.stateVersion = "24.11";
 
