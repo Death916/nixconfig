@@ -1,31 +1,44 @@
-# Bump nixpkgs-unstable's unsloth-desktop (0.1.920-beta) to v0.1.931-beta.
-# The build half just overrides attrs on the existing derivation. The FHS
-# wrapper is rebuilt because nixpkgs bakes ${runScript} into the bwrap script at
-# eval time, and `.override` on this package is callPackage's dependency
-# override (package.nix:1), not buildFHSEnv's.
+# nixpkgs-unstable only packages v0.1.920-beta, so fetch upstream's released
+# binary for the version we want instead of compiling. The release .deb is
+# GPU-agnostic: the app bootstraps its Python/PyTorch runtime (~/.unsloth/studio)
+# on first launch and picks CUDA/ROCm wheels by detection.
+#
+# The FHS wrapper is still required: the binary dynamically links webkitgtk 4.1,
+# gtk3 and libsoup3 and expects a normal FHS layout at runtime.
 final: prev:
 let
-  lib = prev.lib;
   version = "0.1.931-beta";
 
-  src = prev.fetchFromGitHub {
-    owner = "unslothai";
-    repo = "unsloth";
-    tag = "v${version}";
-    hash = "sha256-xiWBmaJW+kfqQ6/qmO+sDnShcXoDDr1vp4Xmbi/Odzs=";
+  src = prev.fetchurl {
+    url = "https://github.com/unslothai/unsloth/releases/download/v${version}/Unsloth-Desktop-Ubuntu.deb";
+    hash = "sha256-V5feZL+GJ4VNOOH7DXTKwBot6+3wOo3Aa+VW1rlt4/Y=";
   };
 
-  unwrapped = prev.unsloth-desktop.passthru.unsloth-desktop-unwrapped.overrideAttrs (old: {
+  unwrapped = prev.stdenvNoCC.mkDerivation {
+    pname = "unsloth-desktop-unwrapped";
     inherit version src;
-    cargoHash = "sha256-2J/rzAs4nC1lwvdgezqtPX3fVr6EVITyo9t2QK72hpc=";
-    npmDeps = prev.fetchNpmDeps {
-      name = "unsloth-desktop-unwrapped-${version}-npm-deps";
-      inherit src;
-      sourceRoot = "${src.name}/studio/frontend";
-      hash = "sha256-if/lxGbYglDZZFG35A41Zb7tF3pTXi/LWrWlcnyxuZI=";
+
+    nativeBuildInputs = [ prev.dpkg ];
+
+    dontConfigure = true;
+    dontBuild = true;
+    unpackPhase = "dpkg-deb -x $src .";
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/bin $out/share
+      install -Dm755 usr/bin/unsloth-studio $out/bin/unsloth-studio
+      cp -r usr/share/applications usr/share/icons $out/share/
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Desktop application for running and training AI models locally (unwrapped)";
+      homepage = "https://unsloth.ai/";
+      license = prev.lib.licenses.agpl3Only;
+      platforms = [ "x86_64-linux" ];
+      sourceProvenance = [ prev.lib.sourceTypes.binaryNativeCode ];
     };
-    preBuild = lib.replaceStrings [ "0.1.920-beta" ] [ version ] old.preBuild;
-  });
+  };
 in
 {
   unsloth-desktop = prev.buildFHSEnv {
