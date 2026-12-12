@@ -71,6 +71,10 @@ in
     "DISPLAY=:0"
   ];
 
+  # Set by the upstream module; it blocks any sudo from the agent's own shells
+  # (setuid cannot elevate), which makes root-only device work impossible.
+  systemd.user.services.hermes-agent.Service.NoNewPrivileges = lib.mkForce false;
+
   home.packages = [ cua-driver ];
 
   home.sessionVariables = {
