@@ -24,54 +24,9 @@ echo "Pulling latest changes from git..."
 # Use -C to specify the repository path for git operations.
 git -C "$REPO_ROOT" pull
 
-# --- Snapshot Creation ---
-if [ -d "/snapshots" ]; then
-    SNAPSHOT_DIR="/snapshots"
-elif [ -d "/.snapshots" ]; then
-    SNAPSHOT_DIR="/.snapshots"
-fi
-
-RETAIN=20
-
-snapshot() {
-    local kind="$1"
-    echo "Creating btrfs snapshot of /$kind in $SNAPSHOT_DIR..."
-    sudo btrfs subvolume snapshot -r "/$kind" "$SNAPSHOT_DIR/${kind}_$(date +%Y-%m-%d_%H%M)"
-}
-
-prune() {
-    local kind="$1"
-    local old=()
-    local deleted=0
-
-    mapfile -t old < <(sudo find "$SNAPSHOT_DIR" -maxdepth 1 -name "${kind}_*" -printf "%T@ %p\n" | sort -n | cut -d' ' -f2- | head -n -"$RETAIN")
-    for snap in "${old[@]}"; do
-        if [ -n "$snap" ]; then
-            echo "Deleting old $kind snapshot: $(basename "$snap")"
-            sudo btrfs subvolume delete "$snap"
-            deleted=$((deleted + 1))
-        fi
-    done
-    if [ "$deleted" -gt 0 ]; then
-        echo "Deleted $deleted old $kind snapshot(s)."
-    else
-        echo "No $kind snapshots needed pruning."
-    fi
-}
-
-if [ -n "${SNAPSHOT_DIR:-}" ]; then
-    if [ "$MODE" = "os" ]; then
-        snapshot nix
-    fi
-    snapshot home
-    echo "Snapshots created."
-
-    echo "Pruning older snapshots (retaining last $RETAIN of each)..."
-    if [ "$MODE" = "os" ]; then
-        prune nix
-    fi
-    prune home
-fi
+# --- Snapshots ---
+# Handled by snapper (modules/nixos/common/snapper.nix); no need for a second
+# set of raw btrfs snapshots here.
 
 # --- Build ---
 if [ "$MODE" = "home" ]; then

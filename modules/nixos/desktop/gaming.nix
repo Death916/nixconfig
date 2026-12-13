@@ -48,16 +48,4 @@
     unstablePkgs.wowup-cf
     # (proton-ge-custom.override { version = "GE-Proton9-6"; })
   ];
-
-  # Snapper Setup
-  services.snapper.configs.home = {
-    SUBVOLUME = "/home";
-    allowUsers = [ "death916" ];
-    TIMELINE_CREATE = true;
-  };
-  services.snapper.configs.nix = {
-    SUBVOLUME = "/nix";
-    allowUsers = [ "death916" ];
-    TIMELINE_CREATE = true;
-  };
 }

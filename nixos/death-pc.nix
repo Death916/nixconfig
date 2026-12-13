@@ -70,24 +70,8 @@
   };
 
   # --- Snapper ---
-  # snapper-timeline was failing for /home and /nix because their .snapshots
-  # subvolumes never existed. Create them (idempotently) before any timeline run.
-  systemd.services.snapper-snapshot-subvols = {
-    description = "Create .snapshots btrfs subvolumes for snapper";
-    wantedBy = [ "multi-user.target" ];
-    before = [
-      "snapper-timeline.service"
-      "snapper-cleanup.service"
-    ];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      for sv in /home /nix; do
-        if [ ! -e "$sv/.snapshots" ]; then
-          ${pkgs.btrfs-progs}/bin/btrfs subvolume create "$sv/.snapshots"
-        fi
-      done
-    '';
-  };
+  # Snapper config + .snapshots subvolume creation lives in
+  # modules/nixos/common/snapper.nix (shared with the laptops).
 
   # Fix for resume lockups on Systemd 256+ (Common in 2025/2026)
   systemd.services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
