@@ -70,68 +70,65 @@
     ];
   };
 
-  # Uncomment the remaining mounts once the Downloads test is verified:
-  /*
-    fileSystems."/home/death916/.local/share/Steam" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@steam"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
+  fileSystems."/home/death916/.local/share/Steam" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@steam"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
 
-    fileSystems."/home/death916/Games" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@heroic"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
+  fileSystems."/home/death916/Games" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@heroic"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
 
-    fileSystems."/home/death916/games" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@wow"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
+  fileSystems."/home/death916/games" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@wow"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
 
-    fileSystems."/home/death916/.cache/huggingface" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@huggingface"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
+  fileSystems."/home/death916/.cache/huggingface" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@huggingface"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
 
-    fileSystems."/home/death916/.unsloth" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@unsloth"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
+  fileSystems."/home/death916/.unsloth" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@unsloth"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
 
-    fileSystems."/home/death916/.lmstudio/models" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "btrfs";
-      options = [
-        "subvol=@lmstudio"
-        "compress=zstd"
-        "noatime"
-      ];
-    };
-  */
+  fileSystems."/home/death916/.lmstudio/models" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@lmstudio"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
   fileSystems."/var/log" = {
     device = "/dev/disk/by-label/nixos";
     fsType = "btrfs";
