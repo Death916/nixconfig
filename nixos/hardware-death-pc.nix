@@ -49,6 +49,89 @@
     ];
   };
 
+  # --- Bulk data subvolumes ------------------------------------------------
+  # These live outside @home so snapper's /home snapshots skip them. The
+  # subvolumes are created once, manually, at the btrfs top level:
+  #
+  #   sudo mount -o subvol=/ /dev/disk/by-label/nixos /mnt/btrfs-root
+  #   sudo btrfs subvolume create /mnt/btrfs-root/@downloads   # etc.
+  #   sudo chown death916:users /mnt/btrfs-root/@downloads
+  #   sudo umount /mnt/btrfs-root
+  #
+  # Data is migrated in with `cp -a --reflink=always` (same fs, no extra
+  # space). See the subvolume list below for the full layout.
+  fileSystems."/home/death916/Downloads" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "btrfs";
+    options = [
+      "subvol=@downloads"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
+
+  # Uncomment the remaining mounts once the Downloads test is verified:
+  /*
+    fileSystems."/home/death916/.local/share/Steam" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@steam"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+
+    fileSystems."/home/death916/Games" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@heroic"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+
+    fileSystems."/home/death916/games" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@wow"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+
+    fileSystems."/home/death916/.cache/huggingface" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@huggingface"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+
+    fileSystems."/home/death916/.unsloth" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@unsloth"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+
+    fileSystems."/home/death916/.lmstudio/models" = {
+      device = "/dev/disk/by-label/nixos";
+      fsType = "btrfs";
+      options = [
+        "subvol=@lmstudio"
+        "compress=zstd"
+        "noatime"
+      ];
+    };
+  */
   fileSystems."/var/log" = {
     device = "/dev/disk/by-label/nixos";
     fsType = "btrfs";
