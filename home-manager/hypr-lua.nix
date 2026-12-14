@@ -11,6 +11,11 @@
 let
   ml = lib.generators.mkLuaInline;
   # force rebuild
+  dpmsOnCmd =
+    if hostName == "death-pc" then
+      "hyprctl dispatch dpms on; xrandr --output DP-2 --primary"
+    else
+      "hyprctl dispatch dpms on";
 in
 {
   wayland.windowManager.hyprland = {
@@ -848,7 +853,19 @@ in
         ${lib.optionalString (hostName == "nix-asus") ''
           hl.exec_cmd("systemctl --user start screenpipe")
         ''}
+        ${lib.optionalString (hostName == "death-pc") ''
+          -- Make the BenQ the XWayland primary so X11 apps/games default to it
+          hl.exec_cmd("xrandr --output DP-2 --primary")
+        ''}
       end)
+      ${lib.optionalString (hostName == "death-pc") ''
+        hl.on("monitor.added", function()
+          hl.exec_cmd("sh -c 'sleep 1; xrandr --output DP-2 --primary'")
+        end)
+        hl.on("monitor.removed", function()
+          hl.exec_cmd("sh -c 'sleep 1; xrandr --output DP-2 --primary'")
+        end)
+      ''}
     '';
   };
 
@@ -911,7 +928,7 @@ in
     enable = true;
     settings = {
       general = {
-        after_sleep_cmd = "hyprctl dispatch dpms on";
+        after_sleep_cmd = dpmsOnCmd;
         ignore_dbus_inhibit = false;
         lock_cmd = "hyprlock";
       };
@@ -924,7 +941,7 @@ in
         {
           timeout = 750;
           on-timeout = "hyprctl dispatch dpms off";
-          on-resume = "hyprctl dispatch dpms on";
+          on-resume = dpmsOnCmd;
         }
         (lib.mkIf (hostName != "death-pc") {
           timeout = 2800;
