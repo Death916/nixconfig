@@ -1,5 +1,6 @@
 # ~/nixconfig/nixos/acpi-override.nix
-{ pkgs, ... }:
+# acpi-override.nix disabled; obsolete since kernel 7.3.8 DMI quirk covers UM5606GA
+/* { pkgs, ... }:
 let
   acpi-override = pkgs.stdenv.mkDerivation {
     name = "acpi-override";
@@ -26,4 +27,4 @@ in
   boot.initrd.prepend = [
     "${acpi-override}/acpi_override.cpio"
   ];
-}
+} */
