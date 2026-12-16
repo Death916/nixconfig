@@ -19,7 +19,6 @@
     wget
     zellij
     systemctl-tui
-    gemini-cli
     nh
     duf
   ];
