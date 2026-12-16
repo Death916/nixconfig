@@ -67,5 +67,24 @@ in
 
   networking.firewall.allowedTCPPorts = [ 3051 ];
 
-  systemd.services.forgejo.unitConfig.RequiresMountsFor = [ "/mnt/myjfs" ];
+  systemd.services.forgejo =
+    let
+      waitForMount = pkgs.writeShellScript "forgejo-wait-myjfs" ''
+        i=0
+        while [ "$i" -lt 90 ]; do
+          if ${pkgs.util-linux}/bin/mountpoint -q /mnt/myjfs; then
+            exit 0
+          fi
+          i=$((i + 1))
+          sleep 2
+        done
+        echo "forgejo: /mnt/myjfs still not mounted after 180s, refusing to start" >&2
+        exit 1
+      '';
+    in
+    {
+      after = [ "docker-myjfs-mount-service.service" ];
+      requires = [ "docker-myjfs-mount-service.service" ];
+      serviceConfig.ExecStartPre = lib.mkBefore [ "${waitForMount}" ];
+    };
 }

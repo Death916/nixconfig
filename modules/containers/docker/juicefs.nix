@@ -37,29 +37,54 @@
       "--memory=2g"
     ];
   };
-  systemd.services."docker-myjfs-mount-service" = {
-    serviceConfig = {
-      EnvironmentFile = "/etc/nixos/secrets/juicefs.env";
-      Restart = lib.mkOverride 90 "always";
-      RestartMaxDelaySec = lib.mkOverride 90 "1m";
-      RestartSec = lib.mkOverride 90 "100ms";
-      RestartSteps = lib.mkOverride 90 9;
+  systemd.services."docker-myjfs-mount-service" =
+    let
+      waitForPostgres = pkgs.writeShellScript "juicefs-wait-postgres" ''
+        i=0
+        while [ "$i" -lt 30 ]; do
+          if ${pkgs.docker}/bin/docker exec postgres-for-juicefs pg_isready -U death916 -d juicefs >/dev/null 2>&1; then
+            exit 0
+          fi
+          i=$((i + 1))
+          sleep 2
+        done
+        echo "juicefs: postgres-for-juicefs not ready after 60s" >&2
+        exit 1
+      '';
+    in
+    {
+      unitConfig.RequiresMountsFor = [ "/var/build" ];
+      serviceConfig = {
+        EnvironmentFile = "/etc/nixos/secrets/juicefs.env";
+        Restart = lib.mkOverride 90 "always";
+        RestartMaxDelaySec = lib.mkOverride 90 "1m";
+        RestartSec = lib.mkOverride 90 "100ms";
+        RestartSteps = lib.mkOverride 90 9;
+        ExecStartPre = lib.mkBefore [
+          "-${pkgs.util-linux}/bin/umount -l /mnt/myjfs"
+          "${pkgs.coreutils}/bin/mkdir -p /mnt/myjfs"
+          "${waitForPostgres}"
+        ];
+        ExecStopPost = lib.mkAfter [
+          "-${pkgs.util-linux}/bin/umount -l /mnt/myjfs"
+        ];
+      };
+      after = [
+        "docker-network-juice_default.service"
+        "docker-volume-juice_juicefs_cache.service"
+        "var-build-perms.service"
+      ];
+      requires = [
+        "docker-network-juice_default.service"
+        "docker-volume-juice_juicefs_cache.service"
+      ];
+      partOf = [
+        "docker-compose-juice-root.target"
+      ];
+      wantedBy = [
+        "docker-compose-juice-root.target"
+      ];
     };
-    after = [
-      "docker-network-juice_default.service"
-      "docker-volume-juice_juicefs_cache.service"
-    ];
-    requires = [
-      "docker-network-juice_default.service"
-      "docker-volume-juice_juicefs_cache.service"
-    ];
-    partOf = [
-      "docker-compose-juice-root.target"
-    ];
-    wantedBy = [
-      "docker-compose-juice-root.target"
-    ];
-  };
   virtualisation.oci-containers.containers."postgres-for-juicefs" = {
     image = "postgres:alpine";
     volumes = [
