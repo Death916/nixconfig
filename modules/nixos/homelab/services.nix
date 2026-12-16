@@ -237,17 +237,6 @@
     };
   };
 
-  services.calibre-web = {
-    enable = true;
-    listen.ip = "0.0.0.0";
-    # port = "6712";
-    options = {
-      calibreLibrary = "/media/storage/media/books/ebooks";
-      enableBookUploading = true;
-      enableBookConversion = true;
-    };
-  };
-
   services.postgresql = {
     enable = true;
     package = pkgs.postgresql_16.withPackages (p: [ p.vectorchord ]);
