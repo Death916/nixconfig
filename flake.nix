@@ -64,6 +64,7 @@
         # halloy = import ./overlays/halloy-overlay.nix;
         karakeep = import ./overlays/karakeep-overlay.nix;
         realvnc = import ./overlays/realvnc-overlay.nix;
+        strata = import ./overlays/strata-overlay.nix;
         unsloth = import ./overlays/unsloth-overlay.nix;
       };
 
@@ -140,6 +141,7 @@
                 overlays = [
                   overlays.rust
                   # overlays.halloy
+                  overlays.strata
                   overlays.unsloth
                 ];
               };
@@ -150,7 +152,10 @@
               (
                 { unstablePkgs, ... }:
                 {
-                  home.packages = [ inputs.hermes-agent.packages.${system}.desktop ];
+                  home.packages = [
+                    inputs.hermes-agent.packages.${system}.desktop
+                    unstablePkgs.strata-desktop
+                  ];
                 }
               )
             ];
