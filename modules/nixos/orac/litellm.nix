@@ -119,6 +119,43 @@ let
         def log_message(self, *args):
             pass
 
+        def _forward(self, method, body=None, req_headers=None):
+            headers = {
+                k: v
+                for k, v in (req_headers or self.headers).items()
+                if k.lower() in ("authorization", "content-type", "content-length", "accept")
+            }
+            req = urllib.request.Request(
+                UPSTREAM + self.path, data=body, headers=headers, method=method
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    status = r.status
+                    data = r.read()
+                    ctype = r.headers.get("Content-Type", "application/json")
+            except urllib.error.HTTPError as err:
+                status = err.code
+                data = err.read()
+                ctype = "application/json"
+            except Exception as err:
+                status = 502
+                data = json.dumps({"error": str(err)}).encode()
+                ctype = "application/json"
+            return status, data, ctype
+
+        def _reply(self, status, data, ctype):
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            # MinusPod's offline-queue probe GETs /v1/models to decide whether
+            # the whisper service is reachable.
+            status, data, ctype = self._forward("GET")
+            self._reply(status, data, ctype)
+
         def do_POST(self):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else b""
