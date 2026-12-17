@@ -212,6 +212,7 @@ let
         expat
         libuuid
         libnghttp2
+        e2fsprogs
         cacert
         coreutils
         gnutar
@@ -233,7 +234,11 @@ let
       export SSL_CERT_FILE="${prev.cacert}/etc/ssl/certs/ca-bundle.crt"
       export GIO_EXTRA_MODULES="${prev.glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
       export WEBKIT_DISABLE_DMABUF_RENDERER="''${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
-      export LD_LIBRARY_PATH="/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      # Put Nix FHS /usr/lib first so strata-desktop's AppImage RUNPATH ($ORIGIN/../lib)
+      # does not pull in Ubuntu's bundled GTK/WebKit/Kerberos libraries. Strata prepends
+      # each engine's own directory to LD_LIBRARY_PATH before launching an engine, so the
+      # signed CUDA runtime libraries inside the engine packages still take precedence.
+      export LD_LIBRARY_PATH="/usr/lib:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     '';
   };
 
