@@ -3,21 +3,84 @@
 # MinusPod Whisper transcription (gemini-transcribe, groq-whisper spare).
 # Secrets live in /etc/nixos/secrets/litellm.env (root 0600).
 #
+# Both run as containers on hermes_net and publish on the tailscale IP, the
+# same pattern as hindsight (100.64.0.3:8888). Containers reach published
+# ports over docker's DNAT, so the host firewall stays untouched.
+#   Hindsight  -> http://litellm:4000/v1 (hermes_net) or http://100.64.0.3:4000/v1
+#   MinusPod   -> http://100.64.0.3:4001/v1
+#
 # LiteLLM's Gemini transcription returns verbose_json with a top-level `words`
 # array and no `segments`; MinusPod builds segments only from `segments`.
-# Upstream issue: BerriAI/litellm#59411. Until that lands, a small bridge on
-# :4001 forwards /v1/audio/transcriptions to LiteLLM and synthesizes segments
-# from words when `segments` is absent.
+# Upstream issue: BerriAI/litellm#59411. Until that lands, transcribe-bridge
+# forwards /v1/audio/transcriptions to LiteLLM and synthesizes segments from
+# words when `segments` is absent.
 
 { pkgs, ... }:
 let
+  litellmConfig = (pkgs.formats.yaml { }).generate "litellm-config.yaml" {
+    general_settings.master_key = "os.environ/LITELLM_MASTER_KEY";
+
+    model_list = [
+      {
+        model_name = "extract-oc";
+        litellm_params = {
+          model = "openai/deepseek-v4.1-flash";
+          api_base = "https://opencode.ai/zen/go/v1";
+          api_key = "os.environ/OPENCODE_GO_API_KEY";
+          extra_headers = {
+            "x-opencode-session" = "litellm";
+          };
+        };
+      }
+      {
+        model_name = "extract-cc";
+        litellm_params = {
+          model = "openai/deepseek/deepseek-v4.1-flash";
+          api_base = "https://api.commandcode.ai/provider/v1";
+          api_key = "os.environ/COMMANDCODE_API_KEY";
+        };
+      }
+      {
+        model_name = "gemini-transcribe";
+        litellm_params = {
+          model = "gemini/gemini-3.5-transcribe";
+          api_key = "os.environ/GEMINI_API_KEY";
+        };
+        model_info.mode = "audio_transcription";
+      }
+      {
+        model_name = "groq-whisper";
+        litellm_params = {
+          model = "groq/whisper-large-v3-turbo";
+          api_key = "os.environ/GROQ_API_KEY";
+        };
+        model_info.mode = "audio_transcription";
+      }
+    ];
+
+    router_settings = {
+      fallbacks = [
+        { extract-oc = [ "extract-cc" ]; }
+        { gemini-transcribe = [ "groq-whisper" ]; }
+      ];
+      num_retries = 1;
+      allowed_fails = 1;
+      cooldown_time = 60;
+    };
+
+    litellm_settings = {
+      request_timeout = 180;
+      drop_params = true;
+    };
+  };
+
   transcribeBridge = pkgs.writeText "minuspod-transcribe-bridge.py" ''
     import json
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import urllib.error
     import urllib.request
 
-    UPSTREAM = "http://127.0.0.1:4000"
+    UPSTREAM = "http://litellm:4000"
     GAP_S = 0.8
     MAX_WORDS = 40
     MAX_SPAN_S = 20.0
@@ -102,87 +165,72 @@ let
   '';
 in
 {
-  services.litellm = {
-    enable = true;
-    # Consumers are docker containers: MinusPod on the default bridge
-    # (gateway 172.17.0.1), Hindsight on hermes_net (gateway 172.23.0.1).
-    host = "0.0.0.0";
-    port = 4000;
-    environmentFile = "/etc/nixos/secrets/litellm.env";
+  virtualisation.oci-containers.containers = {
+    litellm = {
+      image = "ghcr.io/berriai/litellm:main-stable";
+      pull = "always";
 
-    settings = {
-      general_settings.master_key = "os.environ/LITELLM_MASTER_KEY";
+      volumes = [ "${litellmConfig}:/app/config.yaml:ro" ];
 
-      model_list = [
-        {
-          model_name = "extract-oc";
-          litellm_params = {
-            model = "openai/deepseek-v4.1-flash";
-            api_base = "https://opencode.ai/zen/go/v1";
-            api_key = "os.environ/OPENCODE_GO_API_KEY";
-            extra_headers = {
-              "x-opencode-session" = "litellm";
-            };
-          };
-        }
-        {
-          model_name = "extract-cc";
-          litellm_params = {
-            model = "openai/deepseek/deepseek-v4.1-flash";
-            api_base = "https://api.commandcode.ai/provider/v1";
-            api_key = "os.environ/COMMANDCODE_API_KEY";
-          };
-        }
-        {
-          model_name = "gemini-transcribe";
-          litellm_params = {
-            model = "gemini/gemini-3.5-transcribe";
-            api_key = "os.environ/GEMINI_API_KEY";
-          };
-          model_info.mode = "audio_transcription";
-        }
-        {
-          model_name = "groq-whisper";
-          litellm_params = {
-            model = "groq/whisper-large-v3-turbo";
-            api_key = "os.environ/GROQ_API_KEY";
-          };
-          model_info.mode = "audio_transcription";
-        }
+      cmd = [
+        "--config"
+        "/app/config.yaml"
+        "--host"
+        "0.0.0.0"
+        "--port"
+        "4000"
+        "--num_workers"
+        "1"
       ];
 
-      router_settings = {
-        fallbacks = [
-          { extract-oc = [ "extract-cc" ]; }
-          { gemini-transcribe = [ "groq-whisper" ]; }
-        ];
-        num_retries = 1;
-        allowed_fails = 1;
-        cooldown_time = 60;
-      };
+      ports = [ "100.64.0.3:4000:4000/tcp" ];
 
-      litellm_settings = {
-        request_timeout = 180;
-        drop_params = true;
-      };
+      extraOptions = [
+        "--network=hermes_net"
+        "--network-alias=litellm"
+        # String (not environmentFiles) so the secret file is not copied to /nix/store.
+        "--env-file=/etc/nixos/secrets/litellm.env"
+      ];
+
+      log-driver = "journald";
+    };
+
+    transcribe-bridge = {
+      image = "docker.io/library/python:3.12-alpine";
+      pull = "always";
+
+      volumes = [ "${transcribeBridge}:/bridge.py:ro" ];
+
+      cmd = [ "/bridge.py" ];
+
+      ports = [ "100.64.0.3:4001:4001/tcp" ];
+
+      extraOptions = [
+        "--network=hermes_net"
+        "--network-alias=transcribe-bridge"
+      ];
+
+      log-driver = "journald";
     };
   };
 
-  systemd.services.minuspod-transcribe-bridge = {
-    description = "Forward MinusPod transcription to LiteLLM and add segments";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "litellm.service" ];
-    serviceConfig = {
-      ExecStart = "${pkgs.python3}/bin/python3 ${transcribeBridge}";
-      DynamicUser = true;
-      Restart = "always";
-      RestartSec = "2s";
-    };
+  systemd.services."docker-litellm" = {
+    after = [ "docker-network-hermes_net.service" ];
+    requires = [ "docker-network-hermes_net.service" ];
+    partOf = [ "docker-compose-hermes-server-root.target" ];
+    wantedBy = [ "docker-compose-hermes-server-root.target" ];
   };
 
-  # Containers reach the host through their bridge gateway IPs. tailscale0
-  # is already trusted, so the tailnet can reach these ports too.
-  networking.firewall.extraInputRules = ''
-    ip saddr 172.16.0.0/12 tcp dport { 4000, 4001 } accept
-  '';
+  systemd.services."docker-transcribe-bridge" = {
+    after = [
+      "docker-network-hermes_net.service"
+      "docker-litellm.service"
+    ];
+    requires = [
+      "docker-network-hermes_net.service"
+      "docker-litellm.service"
+    ];
+    partOf = [ "docker-compose-hermes-server-root.target" ];
+    wantedBy = [ "docker-compose-hermes-server-root.target" ];
+  };
 }
