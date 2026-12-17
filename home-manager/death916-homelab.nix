@@ -20,7 +20,6 @@
     fastfetch
     wget
     systemctl-tui
-    unstablePkgs.gemini-cli
     fzf
     eza
     unstablePkgs.qwen-code

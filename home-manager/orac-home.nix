@@ -23,7 +23,6 @@
     wget
     zellij
     systemctl-tui
-    unstablePkgs.gemini-cli
     eza
     duf
   ];
