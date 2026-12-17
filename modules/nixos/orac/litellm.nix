@@ -201,7 +201,10 @@ in
 
       volumes = [ "${transcribeBridge}:/bridge.py:ro" ];
 
-      cmd = [ "/bridge.py" ];
+      cmd = [
+        "python3"
+        "/bridge.py"
+      ];
 
       ports = [ "100.64.0.3:4001:4001/tcp" ];
 
