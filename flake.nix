@@ -36,7 +36,7 @@
       url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hyprcube.url = "path:/home/death916/Documents/code/hyprcube";
+    hyprcube.url = "git+https://git.death916.xyz/death916/hyprcube.git";
     nixpkgs-kernel-6-18-38.url = "github:NixOS/nixpkgs/20535e48e12c86043b577b8518234ff5dbb26957";
     nixpkgs-kernel-zen.url = "github:NixOS/nixpkgs/c5c4a43b0e8056328ec4529f735cabdb8f1942bb";
   };
