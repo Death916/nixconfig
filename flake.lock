@@ -473,11 +473,11 @@
     },
     "hyprcube": {
       "locked": {
-        "lastModified": 1797593112,
-        "narHash": "sha256-75HXDR2uUuMdWHB6lkR8295iP+9auCBYcEm3qWDD8mI=",
+        "lastModified": 1797593504,
+        "narHash": "sha256-tCW4mSsQJnZCwN1ouXbM3Yyogr8U5aa8ftEfUREmlP0=",
         "ref": "refs/heads/main",
-        "rev": "0d47daa09368030c51e06e6f13c5158abdd4130c",
-        "revCount": 9,
+        "rev": "678a7ca5193ab0f214a2e5ec9a681ce165f91859",
+        "revCount": 10,
         "type": "git",
         "url": "https://git.death916.xyz/death916/hyprcube.git"
       },

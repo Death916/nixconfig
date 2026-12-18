@@ -22,6 +22,7 @@
     ../modules/containers/docker/crowdsec/crowdsec.nix
     ../pkgs/deathsite/deathsite-module.nix
     ../pkgs/splinter-site/splinter-site-module.nix
+    ../pkgs/hyprcube-site/hyprcube-site-module.nix
     ../modules/umami.nix
     # ../modules/containers/docker/hermes/server.nix
     ../modules/containers/docker/hermes/hindsight.nix
@@ -175,6 +176,7 @@ services.hermes-agent = {
 
   services.deathsite.enable = true;
   services.splinter-site.enable = true;
+  services.hyprcube-site.enable = true;
 
   # matrirc: Matrix account bridged into IRC, behind soju (see modules/matrirc.nix).
   # Needs an interactive `matrirc login` before it syncs anything.
