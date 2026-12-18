@@ -122,6 +122,7 @@
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
     lnav
+    unstablePkgs.tidemail
     (pkgs.callPackage ../pkgs/llm-visuals { })
   ];
 
