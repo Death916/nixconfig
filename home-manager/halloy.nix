@@ -47,6 +47,7 @@
           "mrfb"
           "Doraemon-ja"
           "Doraemon-es"
+          "phenom"
         ];
         # sasl.plain = {
         # username = "death916";
