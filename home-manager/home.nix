@@ -93,7 +93,7 @@
     cavasik # cava audio visualizer GUI (cavalier successor)
     (writeShellScriptBin "cavalier" "exec ${cavasik}/bin/cavasik \"$@\"")
     w3m-full
-    newsboat
+    eilmeldung
     hypnotix
     pokemon-colorscripts
     # nixpkgs installs the desktop file with "Exec=tauonmb" but renames the
