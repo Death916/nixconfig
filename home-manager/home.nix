@@ -416,6 +416,6 @@
   programs.eilmeldung.settings = {
     article_images_auto_load = true;
     sync_every_minutes = 10;
-    
-  }
+
+  };
 }
