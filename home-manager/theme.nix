@@ -6,7 +6,7 @@
 
 {
   imports = [
-    ./themes/oxocarbon.nix
+    ./themes/sunset.nix
   ];
 
   stylix.enable = true;
