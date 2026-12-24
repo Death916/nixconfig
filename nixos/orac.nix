@@ -30,6 +30,7 @@
     ../pkgs/hyprcube-site/hyprcube-site-module.nix
     ../pkgs/ghostwave-site/ghostwave-site-module.nix
     ../pkgs/fluxwave-site/fluxwave-site-module.nix
+    ../pkgs/nerv-health/nerv-health-module.nix
     ../modules/umami.nix
     # ../modules/containers/docker/hermes/server.nix
     ../modules/containers/docker/hermes/hindsight.nix
@@ -189,6 +190,7 @@
   services.hyprcube-site.enable = true;
   services.ghostwave-site.enable = true;
   services.fluxwave-site.enable = true;
+  services.nerv-health.enable = true;
 
   # matrirc: Matrix account bridged into IRC, behind soju (see modules/matrirc.nix).
   # Needs an interactive `matrirc login` before it syncs anything.
