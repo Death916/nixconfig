@@ -33,7 +33,7 @@
       flake = false;
     };
     quickshell = {
-      url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
+      url = "git+https://git.outfoxxed.me/quickshell/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprcube.url = "git+https://git.death916.xyz/death916/hyprcube.git";
