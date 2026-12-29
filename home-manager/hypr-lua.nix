@@ -35,6 +35,8 @@ in
               mode = "2560x1440";
               position = "0x0";
               scale = 1;
+              bitdepth = 10;
+              supports_hdr = 1;
             }
             {
               output = "desc:Acer Technologies R240HY T4BAA0012400";
@@ -117,6 +119,11 @@ in
           allow_session_lock_restore = true;
           mouse_move_enables_dpms = true;
           key_press_enables_dpms = true;
+        };
+
+        render = {
+          cm_enabled = true;
+          cm_auto_hdr = 1;
         };
       };
 

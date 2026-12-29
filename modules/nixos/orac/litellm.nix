@@ -43,7 +43,7 @@ let
       {
         model_name = "gemini-transcribe";
         litellm_params = {
-          model = "gemini/gemini-3.5-transcribe";
+          model = "gemini/gemini-transcribe-1";
           api_key = "os.environ/GEMINI_API_KEY";
         };
         model_info.mode = "audio_transcription";

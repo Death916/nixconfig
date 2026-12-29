@@ -111,6 +111,10 @@
 
       # Use pgvector extension (enabled automatically by the pgvector image).
       "HINDSIGHT_API_VECTOR_EXTENSION" = "pgvector";
+
+      # Reranker cost cap: score 100 candidates per recall instead of the default 300
+      # (~3x cheaper; OpenRouter rerank-3-lite bills $0.02/1M tokens on the full candidate text).
+      "HINDSIGHT_API_RERANKER_MAX_CANDIDATES" = "100";
     };
 
     volumes = [

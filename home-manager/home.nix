@@ -93,7 +93,7 @@
     cavasik # cava audio visualizer GUI (cavalier successor)
     (writeShellScriptBin "cavalier" "exec ${cavasik}/bin/cavasik \"$@\"")
     w3m-full
-    newsboat
+    eilmeldung
     hypnotix
     pokemon-colorscripts
     # nixpkgs installs the desktop file with "Exec=tauonmb" but renames the
@@ -122,6 +122,7 @@
     unstablePkgs.halloy
     unstablePkgs.unsloth-desktop
     lnav
+    unstablePkgs.antigravity-ide
     (pkgs.callPackage ../pkgs/llm-visuals { })
   ];
 
@@ -412,4 +413,9 @@
   };
 
   programs.eza.enable = true;
+  programs.eilmeldung.settings = {
+    article_images_auto_load = true;
+    sync_every_minutes = 10;
+
+  };
 }

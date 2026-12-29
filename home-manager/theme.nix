@@ -6,7 +6,7 @@
 
 {
   imports = [
-    ./themes/gruv_hard.nix
+    ./themes/sunset.nix
   ];
 
   stylix.enable = true;
