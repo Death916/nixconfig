@@ -133,10 +133,14 @@
     };
   };
 
+  # PrivateUsers=yes denies setgroups, so extraGroups never reaches this unit.
   services.jellyfin = {
     enable = true;
     package = unstablePkgs.jellyfin;
+    group = "media_services";
   };
+
+  systemd.services.jellyfin.serviceConfig.UMask = pkgs.lib.mkForce "0002";
 
   services.actual = {
     enable = true;
