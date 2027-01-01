@@ -12,7 +12,6 @@
     ./monitoring.nix
     ../../c2cscrape.nix
     ../../abs-bookorbit-sync.nix
-    ../../../modules/containers/docker/dispatcharr/docker-compose.nix
     ../../../modules/containers/haos.nix
     ../../../modules/containers/docker/nextcloud/aio-compose.nix
     ../../../modules/containers/docker/navidrome.nix
