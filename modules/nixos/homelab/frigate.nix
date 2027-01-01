@@ -39,16 +39,6 @@
         model_size = "small";
       };
 
-      # Single connection per camera stream; go2rtc restreams for Frigate and live view
-      go2rtc.streams = {
-        kitchen_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream1";
-        kitchen_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream2";
-        living_room_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream1";
-        living_room_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
-        front_door_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
-        front_door_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
-      };
-
       cameras = {
         kitchen_cam = {
           detect = {
@@ -154,6 +144,26 @@
 
   # Load camera credentials from a secrets file
   systemd.services.frigate.serviceConfig.EnvironmentFile = "/etc/nixos/secrets/frigate.env";
+
+  # The NixOS frigate module does not bundle go2rtc; it expects a separate
+  # go2rtc.service on 127.0.0.1:1984 whose stream names match the cameras.
+  services.go2rtc = {
+    enable = true;
+    settings = {
+      api.listen = "127.0.0.1:1984";
+      rtsp.listen = ":8554";
+      webrtc.listen = ":8555";
+      streams = {
+        kitchen_cam = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream1";
+        kitchen_cam_sub = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream2";
+        living_room_cam = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream1";
+        living_room_cam_sub = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
+        front_door_cam = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
+        front_door_cam_sub = "rtsp://\${FRIGATE_CAMERA_USER}:\${FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
+      };
+    };
+  };
+  systemd.services.go2rtc.serviceConfig.EnvironmentFile = "/etc/nixos/secrets/frigate.env";
 
   # Ensure Frigate waits for the storage mount
   systemd.services.frigate.unitConfig.RequiresMountsFor = [
