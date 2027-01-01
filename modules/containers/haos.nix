@@ -23,6 +23,9 @@
       "onvif"
       "mqtt"
     ];
+    customComponents = [
+      unstablePkgs.home-assistant-custom-components.frigate
+    ];
     extraPackages =
       python3Packages: with python3Packages; [
         pip
