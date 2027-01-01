@@ -39,44 +39,84 @@
         model_size = "small";
       };
 
+      # Single connection per camera stream; go2rtc restreams for Frigate and live view
+      go2rtc.streams = {
+        kitchen_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream1";
+        kitchen_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream2";
+        living_room_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream1";
+        living_room_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
+        front_door_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
+        front_door_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
+      };
+
       cameras = {
         kitchen_cam = {
+          detect = {
+            width = 640;
+            height = 360;
+          };
           ffmpeg.inputs = [
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream1";
+              path = "rtsp://127.0.0.1:8554/kitchen_cam";
+              input_args = "preset-rtsp-restream";
               roles = [ "record" ];
             }
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream2";
+              path = "rtsp://127.0.0.1:8554/kitchen_cam_sub";
+              input_args = "preset-rtsp-restream";
               roles = [ "detect" ];
             }
           ];
+          live.streams = {
+            main = "kitchen_cam";
+            sub = "kitchen_cam_sub";
+          };
           objects.track = [ "person" ]; # Focus on people to avoid car spam
         };
         living_room_cam = {
+          detect = {
+            width = 640;
+            height = 360;
+          };
           ffmpeg.inputs = [
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream1";
+              path = "rtsp://127.0.0.1:8554/living_room_cam";
+              input_args = "preset-rtsp-restream";
               roles = [ "record" ];
             }
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
+              path = "rtsp://127.0.0.1:8554/living_room_cam_sub";
+              input_args = "preset-rtsp-restream";
               roles = [ "detect" ];
             }
           ];
+          live.streams = {
+            main = "living_room_cam";
+            sub = "living_room_cam_sub";
+          };
           objects.track = [ "person" ];
         };
         front_door_cam = {
+          detect = {
+            width = 640;
+            height = 360;
+          };
           ffmpeg.inputs = [
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
+              path = "rtsp://127.0.0.1:8554/front_door_cam";
+              input_args = "preset-rtsp-restream";
               roles = [ "record" ];
             }
             {
-              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
+              path = "rtsp://127.0.0.1:8554/front_door_cam_sub";
+              input_args = "preset-rtsp-restream";
               roles = [ "detect" ];
             }
           ];
+          live.streams = {
+            main = "front_door_cam";
+            sub = "front_door_cam_sub";
+          };
           objects.track = [ "person" ];
         };
       };
