@@ -22,7 +22,7 @@
       dispatcharr = {
         image = "ghcr.io/dispatcharr/dispatcharr:latest";
         ports = [ "9191:9191" ];
-        volumes = [ "/var/build/dispatcharr:/data:rw" ];
+        volumes = [ "/var/build/services/dispatcharr:/data:rw" ];
         environment = {
           CELERY_BROKER_URL = "redis://localhost:6379/0";
           DISPATCHARR_ENV = "aio";
