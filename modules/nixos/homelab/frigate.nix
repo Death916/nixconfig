@@ -39,6 +39,17 @@
         model_size = "small";
       };
 
+      # Frigate's frontend checks this block to know go2rtc stream names
+      # (MSE live view); the actual go2rtc service config is below.
+      go2rtc.streams = {
+        kitchen_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream1";
+        kitchen_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.188:554/stream2";
+        living_room_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream1";
+        living_room_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
+        front_door_cam = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
+        front_door_cam_sub = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
+      };
+
       cameras = {
         kitchen_cam = {
           detect = {
