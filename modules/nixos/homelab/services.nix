@@ -17,7 +17,7 @@
     ../../../modules/containers/docker/navidrome.nix
     ../../../modules/containers/docker/tunarr/docker-compose.nix
     ../../../modules/containers/docker/bookorbit.nix
-    # ./frigate.nix
+    ./frigate.nix
   ];
   arrSuite.enable = true;
   services.samba.shares.Media.path = "/media/storage/media";
