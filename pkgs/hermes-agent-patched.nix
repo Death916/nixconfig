@@ -12,7 +12,7 @@
 # assembler's inputs json to point at the new venv, and re-runs the *upstream*
 # assembler installPhase against that json. Delete this file (and the one-line
 # reference in nixos/orac.nix) when the patch lands upstream.
-{ inputs, pkgs, system, patchFile }:
+{ inputs, pkgs, system, patchScript }:
 let
   ha = inputs.hermes-agent;
   base = ha.packages.${system}.default;
@@ -40,12 +40,15 @@ let
     ]
     ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ "matrix" ];
 
-  patchedPythonSrc = pkgs.runCommand "hermes-python-source-patched" {
-    nativeBuildInputs = [ pkgs.patch ];
-  } ''
+  # Edits are applied by anchor (patches/hermes/apply-kanban-anchors.py), not by
+  # a line-numbered diff: upstream line movement or a new block inside a touched
+  # function can no longer fail the build, and an edit upstream has already
+  # landed is skipped instead of conflicting (the script fails loudly only when
+  # an anchor disappears entirely).
+  patchedPythonSrc = pkgs.runCommand "hermes-python-source-patched" { } ''
     cp -a ${base.hermesNpmLib.pythonSrc}/. $out/
     chmod -R u+w $out
-    patch -p1 --directory=$out < ${patchFile}
+    ${pkgs.python3Minimal.interpreter} ${patchScript} $out
   '';
 
   venv =

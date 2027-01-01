@@ -122,7 +122,7 @@
     package = pkgs.callPackage ../pkgs/hermes-agent-patched.nix {
       inherit inputs;
       system = "aarch64-linux";
-      patchFile = ../patches/hermes/kanban-db-board-precedence.patch;
+      patchScript = ../patches/hermes/apply-kanban-anchors.py;
     };
   };
 
