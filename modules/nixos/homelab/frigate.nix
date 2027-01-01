@@ -25,7 +25,19 @@
         device = "CPU";
       };
 
-      # Face recognition is disabled for now to save RAM
+      # Match the openvino ssdlite model's 300x300 input so the camera
+      # processes and detector use the same shm buffer size.
+      model = {
+        width = 300;
+        height = 300;
+        input_tensor = "nhwc";
+        input_pixel_format = "bgr";
+      };
+
+      face_recognition = {
+        enabled = true;
+        model_size = "small";
+      };
 
       cameras = {
         kitchen_cam = {
@@ -49,6 +61,19 @@
             }
             {
               path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.157:554/stream2";
+              roles = [ "detect" ];
+            }
+          ];
+          objects.track = [ "person" ];
+        };
+        front_door_cam = {
+          ffmpeg.inputs = [
+            {
+              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream1";
+              roles = [ "record" ];
+            }
+            {
+              path = "rtsp://{FRIGATE_CAMERA_USER}:{FRIGATE_CAMERA_PASSWORD}@192.168.0.121:554/stream2";
               roles = [ "detect" ];
             }
           ];
