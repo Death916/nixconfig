@@ -17,6 +17,20 @@
         ports = [ "3004:3003" ];
         volumes = [ "immich-ml-cache:/cache" ];
       };
+
+      # moved off homelab (7.7G RAM): ~500M RSS + ~1.9G swap of celery/uwsgi
+      dispatcharr = {
+        image = "ghcr.io/dispatcharr/dispatcharr:latest";
+        ports = [ "9191:9191" ];
+        volumes = [ "/var/build/dispatcharr:/data:rw" ];
+        environment = {
+          CELERY_BROKER_URL = "redis://localhost:6379/0";
+          DISPATCHARR_ENV = "aio";
+          DISPATCHARR_LOG_LEVEL = "info";
+          REDIS_HOST = "localhost";
+        };
+        log-driver = "journald";
+      };
     };
   };
 
