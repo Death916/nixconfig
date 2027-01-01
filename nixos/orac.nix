@@ -1,4 +1,9 @@
-{ inputs, pkgs, lib, ... }:
+{
+  inputs,
+  pkgs,
+  lib,
+  ...
+}:
 {
   imports = [
     ../modules/nixos/common/ssh-keys.nix
@@ -24,6 +29,7 @@
     ../pkgs/splinter-site/splinter-site-module.nix
     ../pkgs/hyprcube-site/hyprcube-site-module.nix
     ../pkgs/ghostwave-site/ghostwave-site-module.nix
+    ../pkgs/fluxwave-site/fluxwave-site-module.nix
     ../modules/umami.nix
     # ../modules/containers/docker/hermes/server.nix
     ../modules/containers/docker/hermes/hindsight.nix
@@ -91,16 +97,16 @@
   networking.domain = "";
 
   /*
-  services.nebula.networks.deathmesh = {
-    isLighthouse = true;
-    settings.relay.am_relay = true;
-    ca = "/etc/nixos/secrets/ca.crt";
-    cert = "/etc/nixos/secrets/orac.crt";
-    key = "/etc/nixos/secrets/orac.key";
-  };
+    services.nebula.networks.deathmesh = {
+      isLighthouse = true;
+      settings.relay.am_relay = true;
+      ca = "/etc/nixos/secrets/ca.crt";
+      cert = "/etc/nixos/secrets/orac.crt";
+      key = "/etc/nixos/secrets/orac.key";
+    };
   */
 
-services.hermes-agent = {
+  services.hermes-agent = {
     enable = true;
     user = "death916";
     group = "users";
@@ -117,12 +123,15 @@ services.hermes-agent = {
       system = "aarch64-linux";
       patchFile = ../patches/hermes/kanban-db-board-precedence.patch;
     };
-};
+  };
 
   fileSystems."/var/build" = {
     device = "/dev/disk/by-uuid/343a9352-6045-4d6a-8244-54ffd6940945";
     fsType = "ext4";
-    options = [ "noatime" "nofail" ];
+    options = [
+      "noatime"
+      "nofail"
+    ];
   };
 
   systemd.tmpfiles.rules = [
@@ -151,7 +160,7 @@ services.hermes-agent = {
   systemd.services.hermes-agent.environment = {
     AGENT_BROWSER_EXECUTABLE_PATH = "/run/current-system/sw/bin/chromium";
     HERMES_MANAGED = lib.mkForce "false";
-    XDG_RUNTIME_DIR = "/run/user/1000";                      # death916's uid
+    XDG_RUNTIME_DIR = "/run/user/1000"; # death916's uid
     DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
   };
 
@@ -179,6 +188,7 @@ services.hermes-agent = {
   services.splinter-site.enable = true;
   services.hyprcube-site.enable = true;
   services.ghostwave-site.enable = true;
+  services.fluxwave-site.enable = true;
 
   # matrirc: Matrix account bridged into IRC, behind soju (see modules/matrirc.nix).
   # Needs an interactive `matrirc login` before it syncs anything.
@@ -204,10 +214,11 @@ services.hermes-agent = {
   # That volume is a separate fs mounted with nofail: make the daemon wait for it.
   systemd.services.nix-daemon.unitConfig.RequiresMountsFor = "/var/build";
 
-  boot.kernelPackages = (import inputs.nixpkgs-kernel-6-18-38 {
-    inherit (pkgs) system;
-    config.allowUnfree = true;
-  }).linuxPackages;
+  boot.kernelPackages =
+    (import inputs.nixpkgs-kernel-6-18-38 {
+      inherit (pkgs) system;
+      config.allowUnfree = true;
+    }).linuxPackages;
 
   boot.loader.grub.configurationLimit = 2;
   boot.initrd.compressor = "zstd";

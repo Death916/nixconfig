@@ -14,7 +14,6 @@
     hostname = "homelab";
 
     settings = {
-      database.path = "/storage/services/frigate/frigate.db";
       mqtt = {
         enabled = true;
         host = "127.0.0.1";
@@ -57,17 +56,33 @@
         };
       };
 
-      # Recording and snapshot storage (default locations)
+      # Events-only recording: keep video around alerts and detections,
+      # not continuous/motion footage.
       record = {
         enabled = true;
-        retain = {
-          days = 3;
-          mode = "all";
+        continuous.days = 0;
+        motion.days = 0;
+        alerts = {
+          pre_capture = 5;
+          post_capture = 5;
+          retain = {
+            days = 30;
+            mode = "all";
+          };
+        };
+        detections = {
+          pre_capture = 5;
+          post_capture = 5;
+          retain = {
+            days = 30;
+            mode = "all";
+          };
         };
       };
 
       snapshots = {
         enabled = true;
+        retain.default = 30;
       };
     };
   };
