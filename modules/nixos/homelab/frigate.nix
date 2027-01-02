@@ -32,6 +32,11 @@
         height = 300;
         input_tensor = "nhwc";
         input_pixel_format = "bgr";
+        # The OpenVINO ssdlite model uses 1-based COCO class ids
+        # (person = 1); without its own labelmap Frigate falls back to the
+        # built-in 0-based labelmap.txt and every label is off by one.
+        path = "${unstablePkgs.frigate.models.openvino.ssdlite_mobilenet_v2_coco.model}";
+        labelmap_path = "${unstablePkgs.frigate.models.openvino.ssdlite_mobilenet_v2_coco.labelmap}";
       };
 
       face_recognition = {
@@ -122,12 +127,11 @@
         };
       };
 
-      # Events-only recording: keep video around alerts and detections,
-      # not continuous/motion footage.
+      # Motion + event recording, no continuous footage.
       record = {
         enabled = true;
         continuous.days = 0;
-        motion.days = 0;
+        motion.days = 3;
         alerts = {
           pre_capture = 5;
           post_capture = 5;
